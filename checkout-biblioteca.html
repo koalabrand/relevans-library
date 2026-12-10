@@ -234,12 +234,13 @@
   <script>
     /**
      * RELEVANS Library — Página Exclusiva de Checkout via QR Code
-     * Conectada ao Firebase Firestore (relevans-library) para sincronizar em tempo real
-     * com o painel administrativo no GitHub Pages.
+     * Conectada em tempo real ao Firebase Firestore (projeto: relevans-library)
+     * para ler o acervo e gravar empréstimos e membros diretamente no painel principal.
      */
     const STORAGE_KEY = 'biblioteca_igreja_dados_v3';
     const CONFIG_KEY = 'biblioteca_igreja_sheets_config_v1';
 
+    // Configuração oficial do Firebase Firestore (Projeto: relevans-library)
     const RELEVANS_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBDzh58N0T3thFGfu9ft9sdX-hFxMn1YHw",
       authDomain: "relevans-library.firebaseapp.com",
@@ -251,12 +252,10 @@
     };
     const RELEVANS_APP_ID = 'relevans-library';
 
-    // Cole aqui a URL do seu Google Apps Script Web App (terminada em /exec)
-    // apenas se desejar espelhar também em uma planilha:
+    // Cole aqui a URL do seu Google Apps Script Web App (opcional)
     const WEBAPP_URL_PLANILHA = '';
 
-    // Opcional para Google Sites: se criar uma subpágina fixa para um livro específico,
-    // preencha os dados abaixo. Deixe vazio ('') para ler automaticamente da URL do QR Code.
+    // Opcional: preencha apenas se quiser fixar um livro específico nesta página
     const LIVRO_FIXO_PAGINA = {
       codigo: '',
       titulo: '',
@@ -510,13 +509,73 @@
 
       const dados = carregarDadosLocais();
       let livroAtual = null;
+      let cloudOps = null;
 
-      await inicializarFirebaseCheckout(dados, () => {
-        const statusEl = document.getElementById('status-sync-acervo');
-        if (statusEl && dados.livros.length > 0) {
-          statusEl.textContent = `${dados.livros.length} livros sincronizados`;
+      // Inicializa conexão em tempo real com o Firebase Firestore
+      async function conectarFirebaseCheckout() {
+        try {
+          const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+            ? JSON.parse(__firebase_config)
+            : RELEVANS_FIREBASE_CONFIG;
+          if (!firebaseConfig || !firebaseConfig.apiKey) return null;
+
+          const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+          const { getAuth, signInAnonymously, signInWithCustomToken } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+          const { getFirestore, collection, doc, setDoc, getDocs, onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+          const appId = typeof __app_id !== 'undefined' ? __app_id : RELEVANS_APP_ID;
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          cloudOps = {
+            salvarLivro: (liv) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'livros', liv.id), liv),
+            salvarMembro: (mem) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'membros', mem.id), mem),
+            salvarEmprestimo: (emp) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'emprestimos', emp.id), emp)
+          };
+
+          // Carrega snapshot inicial do acervo, membros e empréstimos do Firestore
+          const [snapLivros, snapMembros, snapEmprestimos] = await Promise.all([
+            getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'livros')),
+            getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'membros')),
+            getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'emprestimos'))
+          ]);
+
+          const livrosNuvem = [];
+          snapLivros.forEach((d) => livrosNuvem.push({ id: d.id, ...d.data() }));
+          const membrosNuvem = [];
+          snapMembros.forEach((d) => membrosNuvem.push({ id: d.id, ...d.data() }));
+          const emprestimosNuvem = [];
+          snapEmprestimos.forEach((d) => emprestimosNuvem.push({ id: d.id, ...d.data() }));
+
+          if (livrosNuvem.length > 0) dados.livros = livrosNuvem;
+          if (membrosNuvem.length > 0) dados.membros = membrosNuvem;
+          if (emprestimosNuvem.length > 0) dados.emprestimos = emprestimosNuvem;
+          salvarDadosLocais(dados);
+
+          // Mantém atualizado caso o status mude enquanto a página está aberta
+          onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'emprestimos'), (snap) => {
+            const lista = [];
+            snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
+            dados.emprestimos = lista;
+            salvarDadosLocais(dados);
+            if (livroAtual) {
+              preencherCartaoLivro(livroAtual, livroEstaEmprestado(livroAtual.id, dados.emprestimos));
+            }
+          });
+
+          return cloudOps;
+        } catch (err) {
+          console.warn('Checkout operando sem conexão direta com Firestore:', err);
+          return null;
         }
-      });
+      }
 
       // Datas padrão: retirada hoje e devolução no 2º domingo
       const hoje = hojeISO();
@@ -533,27 +592,48 @@
         document.getElementById('data-devolucao').value = proximoDomingoAposISO(ret, false);
       });
 
-      if (urlWebAppAtiva || sheetParam) {
-        const statusEl = document.getElementById('status-sync-acervo');
-        if (statusEl) statusEl.textContent = 'Buscando acervo na planilha...';
-        const livrosPlanilha = urlWebAppAtiva
-          ? await buscarAcervoDoWebApp(urlWebAppAtiva)
-          : await buscarAcervoPublicoPorIdPlanilha(sheetParam, abaParam);
+      // Preenche imediatamente se o QR Code já trouxe os dados individuais do livro na URL
+      if (codigoParam || tituloParam) {
+        livroAtual = {
+          id: `qr-liv-${codigoParam || Date.now()}`,
+          codigo: codigoParam || 'BIB-QR',
+          titulo: tituloParam || `Exemplar ${codigoParam}`,
+          autor: autorParam || 'Acervo RELEVANS Library',
+          categoria: categoriaParam || 'Geral'
+        };
+        preencherCartaoLivro(livroAtual, false);
+      }
+
+      // Sincroniza com Firebase Firestore em paralelo
+      const statusEl = document.getElementById('status-sync-acervo');
+      if (statusEl) statusEl.textContent = 'Conectando ao acervo...';
+      await conectarFirebaseCheckout();
+
+      if (urlWebAppAtiva && dados.livros.length === 0) {
+        const livrosPlanilha = await buscarAcervoDoWebApp(urlWebAppAtiva);
         if (livrosPlanilha && livrosPlanilha.length > 0) {
           dados.livros = livrosPlanilha;
           salvarDadosLocais(dados);
-          if (statusEl) statusEl.textContent = `${livrosPlanilha.length} livros sincronizados`;
-        } else if (statusEl) {
-          statusEl.textContent = '';
         }
       }
 
+      if (statusEl) {
+        statusEl.textContent = dados.livros.length > 0 ? `${dados.livros.length} livros no acervo` : '';
+      }
+
       if (codigoParam || tituloParam) {
-        livroAtual = codigoParam
-          ? dados.livros.find((l) => l.codigo.toUpperCase() === codigoParam)
+        const livroExistenteNoBanco = codigoParam
+          ? dados.livros.find((l) => String(l.codigo || '').toUpperCase() === codigoParam)
           : null;
 
-        if (!livroAtual) {
+        if (livroExistenteNoBanco) {
+          livroAtual = {
+            ...livroExistenteNoBanco,
+            titulo: tituloParam || livroExistenteNoBanco.titulo,
+            autor: autorParam || livroExistenteNoBanco.autor,
+            categoria: categoriaParam || livroExistenteNoBanco.categoria
+          };
+        } else {
           livroAtual = {
             id: `qr-liv-${codigoParam || Date.now()}`,
             codigo: codigoParam || 'BIB-QR',
@@ -562,11 +642,6 @@
             categoria: categoriaParam || 'Geral'
           };
           dados.livros.unshift(livroAtual);
-          salvarDadosLocais(dados);
-        } else {
-          if (tituloParam) livroAtual.titulo = tituloParam;
-          if (autorParam) livroAtual.autor = autorParam;
-          if (categoriaParam) livroAtual.categoria = categoriaParam;
           salvarDadosLocais(dados);
         }
 
@@ -628,7 +703,7 @@
             mostrarAlerta('Selecione um livro ou preencha o código e o título da etiqueta.');
             return;
           }
-          livroAtual = dados.livros.find((l) => l.codigo.toUpperCase() === codManual) || {
+          livroAtual = dados.livros.find((l) => String(l.codigo || '').toUpperCase() === codManual) || {
             id: `qr-liv-${codManual}-${Date.now()}`,
             codigo: codManual,
             titulo: titManual,
@@ -649,24 +724,24 @@
         btnConfirmar.disabled = true;
         btnConfirmar.textContent = 'Registrando...';
 
-        // Salva ou atualiza membro localmente
-        let membroSalvo = null;
-        const memIdx = dados.membros.findIndex((m) => m.nome.toLowerCase() === membroNome.toLowerCase());
+        // Salva ou atualiza membro localmente e na nuvem
+        let membroObj = null;
+        const memIdx = dados.membros.findIndex((m) => String(m.nome || '').toLowerCase() === membroNome.toLowerCase());
         if (memIdx >= 0) {
           dados.membros[memIdx] = {
             ...dados.membros[memIdx],
             whatsapp,
             ministerio: ministerio || dados.membros[memIdx].ministerio
           };
-          membroSalvo = dados.membros[memIdx];
+          membroObj = dados.membros[memIdx];
         } else {
-          membroSalvo = {
+          membroObj = {
             id: 'mem-' + Date.now(),
             nome: membroNome,
             whatsapp,
             ministerio
           };
-          dados.membros.unshift(membroSalvo);
+          dados.membros.unshift(membroObj);
         }
 
         const novoEmprestimo = {
@@ -682,23 +757,22 @@
         };
 
         dados.emprestimos.unshift(novoEmprestimo);
-
         salvarDadosLocais(dados);
 
-        // Grava diretamente no Firebase Firestore em tempo real
-        if (cloudCheckoutOps) {
+        // Grava diretamente no Firebase Firestore para refletir em tempo real no painel principal
+        if (cloudOps) {
           try {
             await Promise.all([
-              cloudCheckoutOps.salvarLivro(livroAtual),
-              cloudCheckoutOps.salvarMembro(membroSalvo),
-              cloudCheckoutOps.salvarEmprestimo(novoEmprestimo)
+              cloudOps.salvarLivro(livroAtual),
+              cloudOps.salvarMembro(membroObj),
+              cloudOps.salvarEmprestimo(novoEmprestimo)
             ]);
           } catch (err) {
-            console.error('Erro ao gravar checkout no Firebase:', err);
+            console.error('Erro ao gravar empréstimo no Firestore:', err);
           }
         }
 
-        // Envia para a planilha via Google Apps Script Web App (se configurado)
+        // Envia para a planilha caso haja Web App configurado
         if (urlWebAppAtiva) {
           try {
             await fetch(urlWebAppAtiva, {
