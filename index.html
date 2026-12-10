@@ -1,0 +1,3247 @@
+<title>RELEVANS Library — Empréstimos, Devoluções e WhatsApp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            script: ['Caveat', 'cursive'],
+          },
+          colors: {
+            brand: {
+              50: '#f4f4f4',
+              100: '#ebebeb',
+              200: '#dcdcdc',
+              600: '#181818',
+              700: '#0a0a0a',
+              800: '#000000',
+            },
+            warm: {
+              50: '#f4f4f4',
+              100: '#eaeaea',
+              600: '#111111',
+            },
+            whatsapp: {
+              DEFAULT: '#74d44d',
+              hover: '#63c23d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #modal-etiqueta, #modal-etiqueta * {
+        visibility: visible;
+      }
+      #modal-etiqueta {
+        position: fixed;
+        inset: 0;
+        background: white !important;
+        padding: 16px;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+    .editorial-card {
+      background: #ffffff;
+    }
+    /* Logo RELEVANS Library fiel ao modelo anexo (#111111 sobre #ffffff) */
+    .relevans-logo {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      background-color: #ffffff;
+      color: #111111;
+      line-height: 1;
+      user-select: none;
+    }
+    .relevans-wordmark {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.04em;
+      color: #111111;
+      line-height: 0.85;
+    }
+    .relevans-script {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      color: #111111;
+      line-height: 0.72;
+      margin-left: 0.88em;
+      margin-top: -0.34em;
+      transform: rotate(-6deg);
+    }
+    .relevans-logo-header .relevans-wordmark {
+      font-size: 1.55rem;
+    }
+    .relevans-logo-header .relevans-script {
+      font-size: 1.65rem;
+    }
+    .relevans-logo-label .relevans-wordmark {
+      font-size: 1.15rem;
+    }
+    .relevans-logo-label .relevans-script {
+      font-size: 1.25rem;
+    }
+  </style>
+</head>
+<body class="bg-[#f4f4f4] text-neutral-900 min-h-screen flex flex-col">
+  <!-- Barra Superior -->
+  <header id="app-header" class="bg-white/95 backdrop-blur-xs border-b border-neutral-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="relevans-logo relevans-logo-header px-2 py-1 rounded-lg bg-white" aria-label="RELEVANS Library">
+          <span class="relevans-wordmark">RELEVANS</span>
+          <span class="relevans-script">Library</span>
+        </div>
+        <p id="header-subtitulo-texto" class="text-xs sm:text-sm font-medium text-neutral-700 border-l border-neutral-200 pl-3">Painel integrado ao Google Sheets • Acervo e WhatsApp</p>
+        <span id="header-badge-checkout" class="hidden px-3 py-1 rounded-full bg-black text-white text-xs font-semibold tracking-wide">
+          Retirada de Exemplar
+        </span>
+      </div>
+
+      <!-- Botão discreto visível APENAS quando o administrador clicou em "Testar Tela de Checkout" dentro do painel -->
+      <div id="header-teste-checkout-bar" class="hidden flex items-center gap-2">
+        <span class="text-xs text-neutral-500 font-medium">Pré-visualização do Checkout</span>
+        <button id="btn-sair-teste-checkout" type="button" class="px-3 py-1.5 rounded-xl border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-black text-xs font-semibold transition cursor-pointer">
+          Sair do Modo Teste
+        </button>
+      </div>
+
+      <!-- Ações de Sincronização, Backup e Dados de Exemplo -->
+      <div id="header-acoes-admin" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <span id="header-sync-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f4f4f4] text-neutral-800 border border-neutral-200 font-medium">
+          <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-neutral-500"></span>
+          <span id="header-sync-label">Sincronizando Nuvem...</span>
+        </span>
+        <button id="btn-toggle-sheets-panel" type="button" aria-expanded="false" aria-controls="sec-integracao-sheets" class="px-3 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-black font-semibold transition cursor-pointer">
+          Configurar Planilha / Nuvem
+        </button>
+        <button id="btn-sync-header" type="button" class="px-3 py-2 rounded-xl bg-black hover:bg-neutral-800 text-white font-semibold shadow-2xs transition cursor-pointer">
+          Sincronizar Agora
+        </button>
+        <button id="btn-exportar" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-800 font-medium transition cursor-pointer">
+          Exportar JSON
+        </button>
+        <label class="px-3 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-800 font-medium transition cursor-pointer">
+          Importar JSON
+          <input id="input-importar" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="btn-resetar-exemplo" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-neutral-900 font-medium transition cursor-pointer">
+          Limpar Dados Locais
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+    <!-- Toast / Notificação de Feedback -->
+    <div id="toast-box" class="hidden rounded-xl px-4 py-3 text-sm font-medium border shadow-xs flex items-center justify-between gap-3" role="status" aria-live="polite">
+      <span id="toast-message"></span>
+      <button id="btn-fechar-toast" type="button" class="text-xs opacity-70 hover:opacity-100 font-semibold cursor-pointer">Fechar</button>
+    </div>
+
+    <!-- PAINEL DE CONFIGURAÇÃO DE INTEGRAÇÃO COM GOOGLE SHEETS (RECOLHIDO POR PADRÃO) -->
+    <section id="sec-integracao-sheets" aria-label="Integração com Google Sheets" class="hidden editorial-card rounded-2xl border border-neutral-200 p-4 sm:p-6 shadow-2xs space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-neutral-200 pb-4">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-black mb-1">
+            <span>Fonte de Dados em Tempo Real</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-serif font-bold text-black">Conexão com a Planilha Google Sheets</h2>
+          <p class="text-xs sm:text-sm text-neutral-600 mt-0.5">
+            Preencha Livros, Membros e Empréstimos/Devoluções na planilha da igreja e reflita tudo neste dashboard automaticamente.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-baixar-csv-acervo" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-black text-xs font-semibold transition cursor-pointer">
+            Modelo CSV: Acervo
+          </button>
+          <button id="btn-baixar-csv-membros" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-black text-xs font-semibold transition cursor-pointer">
+            Modelo CSV: Membros
+          </button>
+          <button id="btn-baixar-csv-emprestimos" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-black text-xs font-semibold transition cursor-pointer">
+            Modelo CSV: Empréstimos
+          </button>
+          <button id="btn-toggle-guia" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-800 text-xs font-semibold transition cursor-pointer">
+            Guia em 3 Passos
+          </button>
+          <button id="btn-fechar-sheets-panel" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-600 text-xs font-semibold transition cursor-pointer">
+            Ocultar
+          </button>
+        </div>
+      </div>
+
+      <!-- Campos de URL / ID e Modo de Leitura -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-6">
+          <label for="sheets-fonte-input" class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1.5">
+            URL ou ID da Planilha Google Sheets / Web App / CSV
+          </label>
+          <input
+            id="sheets-fonte-input"
+            type="text"
+            placeholder="Cole o link da planilha, o ID, a URL .../export?format=csv ou Web App JSON..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black"
+          />
+        </div>
+
+        <div class="lg:col-span-3">
+          <label for="sheets-modo-leitura" class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1.5">
+            Formato de Leitura
+          </label>
+          <select id="sheets-modo-leitura" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black">
+            <option value="auto">Automático (gviz / CSV / JSON)</option>
+            <option value="gviz">Google Visualization (gviz JSON/JSONP)</option>
+            <option value="csv">Planilha Publicada como CSV</option>
+            <option value="webapp">Apps Script Web App (JSON)</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-3 flex items-center gap-2">
+          <button id="btn-salvar-conectar" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold shadow-2xs transition cursor-pointer">
+            Conectar &amp; Sincronizar
+          </button>
+          <button id="btn-desconectar-sheets" type="button" title="Voltar para dados locais/demonstração" class="px-3 py-2.5 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-700 text-xs font-semibold transition cursor-pointer">
+            Modo Local
+          </button>
+        </div>
+      </div>
+
+      <!-- Nomes das Abas e Sincronização Automática -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div>
+          <label for="aba-nome-acervo" class="block text-xs font-semibold text-neutral-700 mb-1">Nome da Aba: Acervo</label>
+          <input id="aba-nome-acervo" type="text" value="Acervo" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+        <div>
+          <label for="aba-nome-membros" class="block text-xs font-semibold text-neutral-700 mb-1">Nome da Aba: Membros</label>
+          <input id="aba-nome-membros" type="text" value="Membros" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+        <div>
+          <label for="aba-nome-emprestimos" class="block text-xs font-semibold text-neutral-700 mb-1">Nome da Aba: Empréstimos</label>
+          <input id="aba-nome-emprestimos" type="text" value="Emprestimos" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+        <div class="flex flex-col justify-end">
+          <label class="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-neutral-200 bg-[#f4f4f4] text-xs font-semibold text-neutral-800 cursor-pointer">
+            <span>Auto-sincronizar</span>
+            <select id="auto-sync-intervalo" class="bg-white border border-neutral-300 rounded-lg px-2 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-black">
+              <option value="0">Desligado</option>
+              <option value="60">A cada 1 min</option>
+              <option value="300">A cada 5 min</option>
+              <option value="900">A cada 15 min</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Barra de Status da Conexão -->
+      <div class="rounded-xl bg-[#f4f4f4] border border-neutral-200 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-neutral-600">
+        <div id="sheets-status-detalhe" class="font-medium text-neutral-800">
+          Sistema iniciado vazio e pronto para cadastro. Conecte uma planilha do Google Sheets ou cadastre livros, membros e empréstimos.
+        </div>
+        <div id="sheets-ultima-sync" class="text-neutral-500">Última atualização: agora</div>
+      </div>
+
+      <!-- Guia Rápido em 3 Passos (Colapsável) -->
+      <div id="guia-3-passos" class="hidden rounded-2xl border border-neutral-300 bg-[#f4f4f4] p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-neutral-800">
+        <h3 class="font-serif font-bold text-base text-black">Como publicar sua planilha do Google Sheets em 3 passos simples</h3>
+        <ol class="list-decimal list-inside space-y-2 leading-relaxed">
+          <li>
+            <strong>Crie as abas e colunas:</strong> Baixe os modelos CSV acima ou crie as abas <code class="px-1.5 py-0.5 rounded bg-white border border-neutral-300">Acervo</code> (<em>codigo, titulo, autor, categoria</em>), <code class="px-1.5 py-0.5 rounded bg-white border border-neutral-300">Membros</code> (<em>nome, whatsapp, ministerio</em>) e <code class="px-1.5 py-0.5 rounded bg-white border border-neutral-300">Emprestimos</code> (<em>codigo_livro, membro, whatsapp, data_retirada, data_devolucao, status, data_devolvido</em>).
+          </li>
+          <li>
+            <strong>Compartilhe ou publique na web:</strong> No Google Sheets, vá em <em>Arquivo &gt; Compartilhar &gt; Publicar na Web</em> (ou <em>Compartilhar &gt; Qualquer pessoa com o link pode visualizar</em>) para permitir a leitura pública via <code class="px-1.5 py-0.5 rounded bg-white border border-neutral-300">gviz</code> ou <code class="px-1.5 py-0.5 rounded bg-white border border-neutral-300">CSV</code>.
+          </li>
+          <li>
+            <strong>Cole o link e sincronize:</strong> Cole a URL ou o ID da planilha no campo acima e clique em <strong>Conectar &amp; Sincronizar</strong>. O dashboard lê automaticamente as abas e atualiza os indicadores, prazos aos domingos e mensagens do WhatsApp.
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Contadores do Topo -->
+    <section id="sec-contadores" aria-label="Resumo da biblioteca" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="editorial-card rounded-2xl border border-neutral-200 p-4 shadow-2xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Total de Livros</p>
+        <p id="stat-total" class="text-2xl sm:text-3xl font-bold text-black mt-1">0</p>
+        <p class="text-xs text-neutral-400 mt-1">Exemplares cadastrados</p>
+      </div>
+      <div class="editorial-card rounded-2xl border border-neutral-200 p-4 shadow-2xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-black">Disponíveis</p>
+        <p id="stat-disponiveis" class="text-2xl sm:text-3xl font-bold text-black mt-1">0</p>
+        <p class="text-xs text-neutral-400 mt-1">Prontos para retirada</p>
+      </div>
+      <div class="editorial-card rounded-2xl border border-neutral-200 p-4 shadow-2xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-700">Emprestados Ativos</p>
+        <p id="stat-emprestados" class="text-2xl sm:text-3xl font-bold text-black mt-1">0</p>
+        <p class="text-xs text-neutral-400 mt-1">Em leitura com membros</p>
+      </div>
+      <div class="editorial-card rounded-2xl border border-red-300 bg-red-50/40 p-4 shadow-2xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-red-700">Vencidos / Atrasados</p>
+        <p id="stat-atrasados" class="text-2xl sm:text-3xl font-bold text-red-600 mt-1">0</p>
+        <p class="text-xs text-red-500 mt-1">Precisam de atenção</p>
+      </div>
+    </section>
+
+    <!-- Navegação por Abas -->
+    <nav id="nav-abas-principais" aria-label="Seções principais" class="bg-white rounded-2xl border border-neutral-200 p-1.5 shadow-2xs grid grid-cols-2 lg:grid-cols-5 gap-1.5">
+      <button data-tab="painel" type="button" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer bg-black text-white shadow-xs">
+        <span>Empréstimos &amp; Devoluções</span>
+        <span id="badge-ativos" class="px-2 py-0.5 text-xs rounded-full bg-white/20 text-white">0</span>
+      </button>
+      <button data-tab="emprestar" type="button" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer text-neutral-600 hover:bg-[#f4f4f4]">
+        <span>Novo Empréstimo</span>
+      </button>
+      <button data-tab="acervo" type="button" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer text-neutral-600 hover:bg-[#f4f4f4]">
+        <span>Acervo</span>
+      </button>
+      <button data-tab="membros" type="button" class="tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer text-neutral-600 hover:bg-[#f4f4f4]">
+        <span>Membros</span>
+        <span id="badge-membros" class="px-2 py-0.5 text-xs rounded-full bg-[#f4f4f4] text-neutral-800 border border-neutral-200">0</span>
+      </button>
+      <button data-tab="etiquetas" type="button" class="tab-btn col-span-2 lg:col-span-1 px-3 py-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer text-neutral-600 hover:bg-[#f4f4f4]">
+        <span>Etiquetas / QR</span>
+      </button>
+    </nav>
+
+    <!-- ABA 1: PAINEL DE EMPRÉSTIMOS ATIVOS E ATRASADOS -->
+    <section id="tab-painel" class="tab-panel space-y-4">
+      <div class="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-serif font-bold text-black">Empréstimos e Devoluções</h2>
+            <p class="text-sm text-neutral-500">Prazos calculados com atenção aos domingos, aviso no WhatsApp e baixa rápida.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="busca-emprestimos" type="search" placeholder="Buscar por livro, código ou membro..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            <select id="filtro-status-emprestimo" class="px-3.5 py-2 rounded-xl border border-neutral-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black">
+              <option value="todos">Todos os status</option>
+              <option value="atrasado">Atrasados / Vencidos</option>
+              <option value="proximo">Vence hoje / Este domingo</option>
+              <option value="em_dia">No prazo</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="lista-emprestimos" class="space-y-3"></div>
+      </div>
+
+      <!-- Histórico Recente de Devoluções -->
+      <div class="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-serif font-bold text-black">Últimas Devoluções Registradas</h3>
+          <span id="contador-historico" class="text-xs text-neutral-500">0 devoluções</span>
+        </div>
+        <div id="lista-historico" class="divide-y divide-neutral-200 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: REGISTRAR EMPRÉSTIMO -->
+    <section id="tab-emprestar" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl border border-neutral-200 p-5 sm:p-6 shadow-2xs max-w-3xl mx-auto">
+        <div class="mb-5">
+          <h2 class="text-lg sm:text-xl font-bold text-black">Registrar Novo Empréstimo</h2>
+          <p class="text-sm text-neutral-500">Preenchimento rápido para o intervalo entre cultos. Se o membro já pegou livro antes, os dados aparecem ao digitar.</p>
+        </div>
+
+        <!-- Cartão de Destaque do Livro Lido pelo QR Code -->
+        <div id="banner-livro-qrcode" class="hidden mb-5 rounded-2xl border border-black bg-[#f4f4f4] p-4 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">Livro identificado pelo QR Code</span>
+            <span id="qr-livro-codigo-badge" class="px-2.5 py-0.5 rounded-lg bg-black text-white text-xs font-bold"></span>
+          </div>
+          <h3 id="qr-livro-titulo-texto" class="text-base font-bold text-black"></h3>
+          <p id="qr-livro-detalhes-texto" class="text-xs text-neutral-600"></p>
+        </div>
+
+        <form id="form-emprestimo" class="space-y-5">
+          <!-- Livro -->
+          <div>
+            <label for="emprestimo-livro" class="block text-sm font-semibold text-neutral-800 mb-1.5">Livro Disponível *</label>
+            <select id="emprestimo-livro" required class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black">
+              <option value="">Selecione um livro disponível...</option>
+            </select>
+            <p id="info-livro-selecionado" class="text-xs text-neutral-500 mt-1.5"></p>
+          </div>
+
+          <!-- Dados do Membro -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="emprestimo-nome" class="block text-sm font-semibold text-neutral-800 mb-1.5">Nome do Membro *</label>
+              <input id="emprestimo-nome" list="sugestoes-membros" type="text" required placeholder="Ex: Ana Paula Souza" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+              <datalist id="sugestoes-membros"></datalist>
+            </div>
+            <div>
+              <label for="emprestimo-whatsapp" class="block text-sm font-semibold text-neutral-800 mb-1.5">WhatsApp com DDD *</label>
+              <input id="emprestimo-whatsapp" type="tel" required placeholder="(11) 98765-4321" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+          </div>
+
+          <div>
+            <label for="emprestimo-ministerio" class="block text-sm font-semibold text-neutral-800 mb-1.5">Ministério / Célula / Grupo</label>
+            <input id="emprestimo-ministerio" type="text" placeholder="Ex: Célula Esperança • Louvor • Casais" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+
+          <!-- Datas e Atalhos -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <label for="emprestimo-data-retirada" class="block text-sm font-semibold text-neutral-800 mb-1.5">Data de Retirada *</label>
+              <input id="emprestimo-data-retirada" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+            <div>
+              <label for="emprestimo-data-devolucao" class="block text-sm font-semibold text-neutral-800 mb-1.5">Data Prevista de Devolução *</label>
+              <input id="emprestimo-data-devolucao" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button id="atalho-14-dias" type="button" class="px-2.5 py-1 rounded-lg bg-[#f4f4f4] hover:bg-neutral-200 text-xs font-medium text-neutral-800 border border-neutral-200 transition cursor-pointer">
+                  +14 dias
+                </button>
+                <button id="atalho-domingo-14" type="button" class="px-2.5 py-1 rounded-lg bg-black hover:bg-neutral-800 text-xs font-semibold text-white transition cursor-pointer">
+                  Domingo após 14 dias
+                </button>
+                <button id="atalho-proximo-domingo" type="button" class="px-2.5 py-1 rounded-lg bg-[#f4f4f4] hover:bg-neutral-200 text-xs font-medium text-neutral-800 border border-neutral-200 transition cursor-pointer">
+                  Próximo domingo
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 flex items-center justify-end gap-3 border-t border-neutral-200">
+            <button type="reset" class="px-4 py-2.5 rounded-xl border border-neutral-300 text-sm font-medium text-neutral-800 hover:bg-[#f4f4f4] cursor-pointer">
+              Limpar
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold shadow-xs transition cursor-pointer">
+              Confirmar Empréstimo
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- MODO CHECKOUT ISOLADO (QR CODE) — SEM ACESSO AO PAINEL GERAL -->
+    <section id="sec-checkout-qrcode" aria-label="Retirada de Exemplar" class="hidden max-w-xl mx-auto space-y-5">
+      <!-- Etapa 1: Formulário de Checkout do Membro -->
+      <div id="checkout-etapa-formulario" class="bg-white rounded-2xl border border-neutral-200 p-5 sm:p-7 shadow-2xs space-y-5">
+        <div class="border-b border-neutral-200 pb-4">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">Autoatendimento • Biblioteca</span>
+          <h1 class="text-xl sm:text-2xl font-bold text-black mt-0.5">Confirmar Retirada de Livro</h1>
+          <p class="text-xs sm:text-sm text-neutral-600 mt-1">Confira os dados do exemplar abaixo e preencha suas informações para registrar o empréstimo.</p>
+        </div>
+
+        <!-- Cartão de Informações do Livro Correspondente -->
+        <div id="checkout-livro-card" class="rounded-2xl border-2 border-black bg-[#f4f4f4] p-4 sm:p-5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="checkout-livro-codigo" class="px-3 py-1 rounded-lg bg-black text-white text-xs font-extrabold tracking-wider">BIB-000</span>
+            <span id="checkout-livro-status" class="px-2.5 py-0.5 rounded-full bg-white border border-neutral-300 text-black text-xs font-semibold">Disponível para retirada</span>
+          </div>
+          <h2 id="checkout-livro-titulo" class="text-lg sm:text-xl font-bold text-black leading-snug"></h2>
+          <p id="checkout-livro-autor" class="text-sm text-neutral-700"></p>
+          <p id="checkout-livro-categoria" class="text-xs font-medium text-neutral-500"></p>
+        </div>
+
+        <!-- Seletor / Identificação Rápida caso o QR Code seja aberto sem parâmetros de livro na URL -->
+        <div id="checkout-seletor-fallback" class="hidden rounded-2xl border border-neutral-300 bg-[#f4f4f4] p-4 space-y-3">
+          <p class="text-xs font-semibold text-neutral-800">Selecione o livro disponível ou informe o código impresso na etiqueta:</p>
+          <div id="checkout-select-wrapper" class="hidden">
+            <label for="checkout-select-livro" class="block text-xs font-semibold text-neutral-700 mb-1">Exemplar disponível</label>
+            <select id="checkout-select-livro" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black">
+              <option value="">Escolha o livro da prateleira...</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="checkout-manual-codigo" class="block text-xs font-semibold text-neutral-700 mb-1">Código da etiqueta *</label>
+              <input id="checkout-manual-codigo" type="text" placeholder="Ex: BIB-001" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="checkout-manual-titulo" class="block text-xs font-semibold text-neutral-700 mb-1">Título do livro *</label>
+              <input id="checkout-manual-titulo" type="text" placeholder="Digite o nome do livro" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+          </div>
+        </div>
+
+        <form id="form-checkout-qr" class="space-y-4">
+          <div>
+            <label for="checkout-nome" class="block text-sm font-semibold text-neutral-800 mb-1.5">Seu Nome Completo *</label>
+            <input id="checkout-nome" type="text" required autocomplete="name" placeholder="Digite seu nome completo" class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+
+          <div>
+            <label for="checkout-whatsapp" class="block text-sm font-semibold text-neutral-800 mb-1.5">Seu WhatsApp com DDD *</label>
+            <input id="checkout-whatsapp" type="tel" required autocomplete="tel" placeholder="(11) 98765-4321" class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+
+          <div>
+            <label for="checkout-ministerio" class="block text-sm font-semibold text-neutral-800 mb-1.5">Ministério / Célula / Grupo <span class="text-neutral-400 font-normal">(opcional)</span></label>
+            <input id="checkout-ministerio" type="text" placeholder="Ex: Célula Esperança • Louvor • Casais" class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+            <div>
+              <label for="checkout-data-retirada" class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1">Data de Retirada</label>
+              <input id="checkout-data-retirada" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+            <div>
+              <label for="checkout-data-devolucao" class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1">Devolução Prevista</label>
+              <input id="checkout-data-devolucao" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-neutral-500">Prazo sugerido:</span>
+            <button id="checkout-atalho-domingo14" type="button" class="px-3 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold transition cursor-pointer">
+              2º Domingo (Padrão)
+            </button>
+            <button id="checkout-atalho-proximo-dom" type="button" class="px-3 py-1.5 rounded-lg bg-[#f4f4f4] hover:bg-neutral-200 border border-neutral-300 text-black text-xs font-medium transition cursor-pointer">
+              Próximo domingo
+            </button>
+          </div>
+
+          <div class="pt-3 border-t border-neutral-200">
+            <button id="btn-confirmar-checkout" type="submit" class="w-full py-3.5 px-5 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm sm:text-base font-bold shadow-xs transition cursor-pointer">
+              Finalizar Retirada do Livro
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Etapa 2: Recibo / Checkout Concluído (Sem qualquer link para o painel geral) -->
+      <div id="checkout-etapa-concluida" class="hidden bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-2xs text-center space-y-5">
+        <div class="w-14 h-14 rounded-full bg-black text-white flex items-center justify-center mx-auto shadow-xs">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+
+        <div class="space-y-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Retirada Confirmada</span>
+          <h2 class="text-2xl font-bold text-black">Boa leitura!</h2>
+          <p id="recibo-saudacao" class="text-sm text-neutral-600"></p>
+        </div>
+
+        <div class="rounded-2xl border border-neutral-200 bg-[#f4f4f4] p-4 sm:p-5 text-left space-y-2.5 text-sm">
+          <div class="flex items-center justify-between gap-2 border-b border-neutral-200 pb-2">
+            <span class="text-xs font-semibold uppercase text-neutral-500">Exemplar</span>
+            <span id="recibo-livro-codigo" class="px-2.5 py-0.5 rounded-md bg-black text-white text-xs font-bold"></span>
+          </div>
+          <p id="recibo-livro-titulo" class="font-bold text-black text-base"></p>
+          <p id="recibo-livro-autor" class="text-xs text-neutral-600"></p>
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-neutral-200 text-xs">
+            <div>
+              <span class="block text-neutral-500">Retirado em</span>
+              <strong id="recibo-data-retirada" class="text-black text-sm"></strong>
+            </div>
+            <div>
+              <span class="block text-neutral-500">Devolver até</span>
+              <strong id="recibo-data-devolucao" class="text-black text-sm"></strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <a id="recibo-btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="block w-full py-3 px-4 rounded-xl bg-[#74d44d] hover:bg-[#63c23d] text-neutral-950 text-sm font-bold shadow-2xs transition">
+            Salvar Comprovante no Meu WhatsApp
+          </a>
+          <button id="btn-fechar-pagina-checkout" type="button" class="w-full py-2.5 px-4 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-800 text-xs font-semibold transition cursor-pointer">
+            Pode fechar esta página
+          </button>
+          <p id="msg-instrucao-fechar" class="text-xs text-neutral-500">
+            Tudo registrado com sucesso. Você já pode fechar esta aba do navegador.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: ACERVO DE LIVROS -->
+    <section id="tab-acervo" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Formulário de Cadastro de Livro -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-neutral-200 p-5 shadow-2xs h-fit">
+          <h2 class="text-lg font-serif font-bold text-black">Cadastrar Livro</h2>
+          <p class="text-sm text-neutral-500 mb-4">Adicione exemplares ao acervo ou gere códigos sequenciais.</p>
+
+          <form id="form-livro" class="space-y-4">
+            <div>
+              <label for="livro-codigo" class="block text-sm font-semibold text-neutral-800 mb-1">Código / Etiqueta *</label>
+              <div class="flex gap-2">
+                <input id="livro-codigo" type="text" required placeholder="Ex: BIB-001" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-black" />
+                <button id="btn-gerar-codigo" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-xs font-semibold text-black shrink-0 transition cursor-pointer">
+                  Sugerir
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="livro-titulo" class="block text-sm font-semibold text-neutral-800 mb-1">Título do Livro *</label>
+              <input id="livro-titulo" type="text" required placeholder="Ex: O Deus Presente" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+
+            <div>
+              <label for="livro-autor" class="block text-sm font-semibold text-neutral-800 mb-1">Autor(a) *</label>
+              <input id="livro-autor" type="text" required placeholder="Ex: D. A. Carson" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+
+            <div>
+              <label for="livro-categoria" class="block text-sm font-semibold text-neutral-800 mb-1">Categoria / Tema</label>
+              <input id="livro-categoria" type="text" placeholder="Ex: Teologia, Vida Cristã, Família" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold shadow-2xs transition cursor-pointer">
+              Adicionar ao Acervo
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista do Acervo -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-neutral-200 p-5 shadow-2xs">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-serif font-bold text-black">Livros do Acervo</h2>
+              <p class="text-sm text-neutral-500">Consulte disponibilidade, empreste direto ou gere a etiqueta com QR Code.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="busca-acervo" type="search" placeholder="Buscar código, título ou autor..." class="w-full sm:w-52 px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+              <select id="filtro-status-acervo" class="px-3 py-2 rounded-xl border border-neutral-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black">
+                <option value="todos">Todos</option>
+                <option value="disponivel">Disponíveis</option>
+                <option value="emprestado">Emprestados</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="lista-acervo" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: MEMBROS CADASTRADOS -->
+    <section id="tab-membros" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-neutral-200 p-5 shadow-2xs h-fit">
+          <h2 class="text-lg font-serif font-bold text-black">Cadastrar Membro</h2>
+          <p class="text-sm text-neutral-500 mb-4">Agilize empréstimos futuros e o envio de avisos no WhatsApp.</p>
+          <form id="form-membro" class="space-y-4">
+            <div>
+              <label for="membro-nome" class="block text-sm font-semibold text-neutral-800 mb-1">Nome Completo *</label>
+              <input id="membro-nome" type="text" required placeholder="Ex: Beatriz Almeida" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+            <div>
+              <label for="membro-whatsapp" class="block text-sm font-semibold text-neutral-800 mb-1">WhatsApp com DDD *</label>
+              <input id="membro-whatsapp" type="tel" required placeholder="(11) 99999-8888" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+            <div>
+              <label for="membro-ministerio" class="block text-sm font-semibold text-neutral-800 mb-1">Ministério / Célula</label>
+              <input id="membro-ministerio" type="text" placeholder="Ex: Célula Paz • Diaconato" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold shadow-2xs transition cursor-pointer">
+              Salvar Membro
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-neutral-200 p-5 shadow-2xs">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-serif font-bold text-black">Membros da Biblioteca</h2>
+              <p class="text-sm text-neutral-500">Contatos sincronizados com a planilha ou cadastrados localmente.</p>
+            </div>
+            <input id="busca-membros" type="search" placeholder="Buscar por nome, grupo ou WhatsApp..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+          <div id="lista-membros" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 5: ETIQUETAS E QR CODE DO ACERVO -->
+    <section id="tab-etiquetas" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-neutral-200 p-5 shadow-2xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-serif font-bold text-black">Identificação Física e QR Codes</h2>
+            <p class="text-sm text-neutral-500">Visualize, teste a tela de checkout e imprima etiquetas com QR Code para cada exemplar.</p>
+          </div>
+          <input id="busca-etiquetas" type="search" placeholder="Filtrar etiquetas por código ou título..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+
+        <!-- Configuração da URL Base pública dos QR Codes -->
+        <div class="rounded-2xl border border-neutral-200 bg-[#f4f4f4] p-4 space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <label for="qr-url-base-input" class="text-xs font-bold uppercase tracking-wider text-black">
+              URL Base para os QR Codes (Página Pública / Google Sites)
+            </label>
+            <button id="btn-restaurar-url-sites" type="button" class="text-xs font-semibold text-neutral-700 hover:text-black underline text-left sm:text-right cursor-pointer">
+              Usar padrão Google Sites
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="qr-url-base-input"
+              type="url"
+              value="https://sites.google.com/view/rlvs-library/full-page-embed"
+              placeholder="https://sites.google.com/view/rlvs-library/full-page-embed"
+              class="flex-1 px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-xs sm:text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
+            />
+            <button id="btn-salvar-url-base" type="button" class="px-4 py-2 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0">
+              Salvar URL Base
+            </button>
+          </div>
+          <p class="text-[11px] text-neutral-600 leading-relaxed">
+            Os QR Codes e o botão "Copiar Link" apontam diretamente para a tela isolada de <strong>Checkout</strong> (<code class="px-1 py-0.5 rounded bg-white border border-neutral-300">?checkout=1&amp;modo=retirada&amp;codigo=...</code>). Se você incorporar este HTML em uma subpágina dedicada de checkout no Google Sites (ex.: <code class="px-1 py-0.5 rounded bg-white border border-neutral-300">/checkout</code>), basta colar a URL dessa subpágina acima.
+          </p>
+        </div>
+
+        <div id="grade-etiquetas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: MENSAGEM DE COBRANÇA / LEMBRETE NO WHATSAPP -->
+  <div id="modal-whatsapp" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-2xs items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-wa-titulo">
+    <div class="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="modal-wa-titulo" class="text-lg font-bold text-black">Mensagem para WhatsApp</h3>
+          <p id="modal-wa-subtitulo" class="text-xs text-neutral-500 mt-0.5"></p>
+        </div>
+        <button id="fechar-modal-wa" type="button" class="p-1.5 rounded-lg text-neutral-400 hover:text-black hover:bg-[#f4f4f4] cursor-pointer" aria-label="Fechar modal">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Seletor de Tom Pastoral -->
+      <div>
+        <span class="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">Tom da Mensagem</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="tom-lembrete" type="button" class="px-3 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer bg-black border-black text-white">
+            Lembrete amigável antes do prazo
+          </button>
+          <button id="tom-pendente" type="button" class="px-3 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer bg-white border-neutral-300 text-neutral-800 hover:bg-[#f4f4f4]">
+            Aviso carinhoso de devolução pendente
+          </button>
+        </div>
+      </div>
+
+      <!-- WhatsApp Destino Editável -->
+      <div>
+        <label for="wa-numero-editavel" class="block text-xs font-semibold text-neutral-800 mb-1">Número no WhatsApp (com DDD)</label>
+        <input id="wa-numero-editavel" type="tel" class="w-full px-3 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+      </div>
+
+      <!-- Texto da Mensagem Editável -->
+      <div>
+        <label for="wa-mensagem-texto" class="block text-xs font-semibold text-neutral-800 mb-1">Mensagem (você pode editar à vontade)</label>
+        <textarea id="wa-mensagem-texto" rows="6" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-black"></textarea>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2">
+        <button id="btn-copiar-wa" type="button" class="px-4 py-2.5 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-black text-sm font-semibold transition cursor-pointer">
+          Copiar Mensagem
+        </button>
+        <a id="link-abrir-wa" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-[#74d44d] hover:bg-[#63c23d] text-neutral-950 text-sm font-bold text-center shadow-xs transition">
+          Abrir no WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ETIQUETA / QR CODE DO LIVRO -->
+  <div id="modal-etiqueta" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-2xs items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-etiqueta-titulo">
+    <div class="bg-white rounded-2xl border border-neutral-200 max-w-sm w-full p-6 shadow-xl space-y-5">
+      <div class="flex items-center justify-between no-print">
+        <h3 id="modal-etiqueta-titulo" class="text-base font-bold text-black">Etiqueta de Identificação</h3>
+        <button id="fechar-modal-etiqueta" type="button" class="p-1.5 rounded-lg text-neutral-400 hover:text-black hover:bg-[#f4f4f4] cursor-pointer" aria-label="Fechar etiqueta">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cartão da Etiqueta -->
+      <div class="border-2 border-dashed border-neutral-400 rounded-2xl p-4 bg-white flex flex-col items-center text-center space-y-2">
+        <div class="relevans-logo relevans-logo-label px-2 py-1 bg-white" aria-label="RELEVANS Library">
+          <span class="relevans-wordmark">RELEVANS</span>
+          <span class="relevans-script">Library</span>
+        </div>
+        <p id="etiqueta-codigo" class="text-xl font-extrabold text-black tracking-wide">BIB-000</p>
+        <div id="qrcode-container" class="p-3 bg-white rounded-xl border border-neutral-200 shadow-2xs flex items-center justify-center min-w-[184px] min-h-[184px]"></div>
+        <p id="etiqueta-titulo" class="text-sm font-bold text-black leading-snug pt-1"></p>
+        <p id="etiqueta-autor" class="text-xs text-neutral-600"></p>
+        <p id="etiqueta-categoria" class="text-[11px] font-medium text-neutral-500"></p>
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-neutral-600 pt-1">Aponte a câmera para registrar retirada</span>
+      </div>
+
+      <!-- Link direto de autoatendimento (somente formulário de Novo Empréstimo) -->
+      <div class="no-print space-y-1.5">
+        <label for="etiqueta-link-retirada" class="block text-xs font-semibold text-neutral-700">
+          Link direto do Checkout (QR Code aponta exatamente para esta URL)
+        </label>
+        <div class="flex gap-2">
+          <input id="etiqueta-link-retirada" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-[#f4f4f4] text-xs text-neutral-700 focus:outline-none" />
+          <button id="btn-copiar-link-etiqueta" type="button" class="px-3 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-xs font-semibold text-black shrink-0 cursor-pointer">
+            Copiar Link
+          </button>
+        </div>
+        <p id="aviso-link-local" class="hidden text-[11px] text-neutral-500 leading-snug">
+          Dica: caso o Google Sites não repasse parâmetros da URL para o bloco incorporado, crie uma página no Google Sites (ex.: <code class="px-1 rounded bg-[#f4f4f4]">/checkout</code>) com este código em modo checkout e informe o link dela na aba "Etiquetas / QR".
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 no-print">
+        <a id="btn-abrir-link-checkout-nova-aba" href="#" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto py-2.5 px-3 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-black text-xs font-semibold text-center transition">
+          Abrir URL
+        </a>
+        <button id="btn-testar-checkout-modal" type="button" class="w-full sm:w-auto py-2.5 px-3.5 rounded-xl border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-black text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Testar Checkout
+        </button>
+        <button id="btn-imprimir-etiqueta" type="button" class="w-full sm:flex-1 py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+          Imprimir Etiqueta
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * RELEVANS Library — Aplicação Web em HTML/CSS/JS Puro com Google Sheets e Checkout QR
+     * Suporta leitura via gviz JSON/JSONP, CSV publicado e Apps Script Web App JSON,
+     * com persistência limpa em localStorage e tela isolada estilo checkout para leitura de QR Code.
+     */
+    const STORAGE_KEY = 'biblioteca_igreja_dados_v3';
+    const LEGACY_STORAGE_KEYS = ['biblioteca_igreja_dados_v1', 'biblioteca_igreja_dados_v2'];
+    const CONFIG_KEY = 'biblioteca_igreja_sheets_config_v1';
+    const DEFAULT_QR_BASE_URL = 'https://sites.google.com/view/rlvs-library/full-page-embed';
+
+    // Configuração oficial do Firebase Firestore (Projeto: relevans-library)
+    const RELEVANS_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBDzh58N0T3thFGfu9ft9sdX-hFxMn1YHw",
+      authDomain: "relevans-library.firebaseapp.com",
+      projectId: "relevans-library",
+      storageBucket: "relevans-library.firebasestorage.app",
+      messagingSenderId: "941282154004",
+      appId: "1:941282154004:web:6d104265b8247f6743f901",
+      measurementId: "G-34M8T8S433"
+    };
+    const RELEVANS_APP_ID = 'relevans-library';
+
+    function detectarUrlCheckoutNoMesmoDiretorio() {
+      const urlLimpa = window.location.href.split('?')[0].split('#')[0];
+      if (!urlLimpa || urlLimpa.includes('atari-embeds.googleusercontent.com') || window.location.protocol === 'blob:' || window.location.protocol === 'about:') {
+        return '';
+      }
+      if (urlLimpa.endsWith('/')) {
+        return `${urlLimpa}checkout-biblioteca.html`;
+      }
+      if (/\.html?$/i.test(urlLimpa)) {
+        return urlLimpa.replace(/[^/]+$/, 'checkout-biblioteca.html');
+      }
+      return `${urlLimpa}/checkout-biblioteca.html`;
+    }
+    function hojeISO() {
+      const agora = new Date();
+      return formatarDataISO(agora);
+    }
+
+    function formatarDataISO(dateObj) {
+      const ano = dateObj.getFullYear();
+      const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const dia = String(dateObj.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function parseDataLocal(isoStr) {
+      if (!isoStr) return new Date();
+      const [ano, mes, dia] = isoStr.split('-').map(Number);
+      return new Date(ano, mes - 1, dia, 12, 0, 0);
+    }
+
+    function adicionarDiasISO(isoBase, dias) {
+      const d = parseDataLocal(isoBase);
+      d.setDate(d.getDate() + dias);
+      return formatarDataISO(d);
+    }
+
+    // Retorna o próximo domingo a partir de uma data ISO (se já for domingo, retorna o próximo domingo após ela ou ela mesma conforme solicitado)
+    function proximoDomingoAposISO(isoBase, incluirHojeSeDomingo = false) {
+      const d = parseDataLocal(isoBase);
+      const diaSemana = d.getDay(); // 0 = domingo
+      let offset = (7 - diaSemana) % 7;
+      if (offset === 0 && !incluirHojeSeDomingo) {
+        offset = 7;
+      }
+      d.setDate(d.getDate() + offset);
+      return formatarDataISO(d);
+    }
+
+    function formatarDataBR(isoStr) {
+      if (!isoStr) return '-';
+      const d = parseDataLocal(isoStr);
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function diferencaDiasDevolucao(dataPrevistaISO) {
+      const hoje = parseDataLocal(hojeISO());
+      const prevista = parseDataLocal(dataPrevistaISO);
+      const msPorDia = 1000 * 60 * 60 * 24;
+      return Math.round((prevista - hoje) / msPorDia);
+    }
+
+    // Formatação e normalização de WhatsApp brasileiro
+    function apenasDigitos(valor) {
+      return String(valor || '').replace(/\D/g, '');
+    }
+
+    function formatarTelefoneBR(valor) {
+      const digitos = apenasDigitos(valor);
+      const sem55 = digitos.startsWith('55') && digitos.length > 11 ? digitos.slice(2) : digitos;
+      if (sem55.length === 11) {
+        return `(${sem55.slice(0, 2)}) ${sem55.slice(2, 7)}-${sem55.slice(7)}`;
+      }
+      if (sem55.length === 10) {
+        return `(${sem55.slice(0, 2)}) ${sem55.slice(2, 6)}-${sem55.slice(6)}`;
+      }
+      return valor;
+    }
+
+    function normalizarLinkWhatsApp(telefone, mensagem) {
+      let digitos = apenasDigitos(telefone);
+      if (digitos.length === 10 || digitos.length === 11) {
+        digitos = '55' + digitos;
+      }
+      const textoCodificado = encodeURIComponent(mensagem || '');
+      return `https://wa.me/${digitos}?text=${textoCodificado}`;
+    }
+
+    function escaparHTML(texto) {
+      const div = document.createElement('div');
+      div.textContent = texto || '';
+      return div.innerHTML;
+    }
+
+    // Estado inicial vazio para começar o cadastro do zero
+    function criarDadosIniciaisVazios() {
+      return {
+        livros: [],
+        membros: [],
+        emprestimos: []
+      };
+    }
+
+    function criarConfigPadrao() {
+      return {
+        fonte: '',
+        modoLeitura: 'auto',
+        abaAcervo: 'Acervo',
+        abaMembros: 'Membros',
+        abaEmprestimos: 'Emprestimos',
+        autoSyncSegundos: 0,
+        conectado: false,
+        ultimaSync: null,
+        qrBaseUrl: DEFAULT_QR_BASE_URL
+      };
+    }
+
+    // Estado da aplicação
+    let state = {
+      livros: [],
+      membros: [],
+      emprestimos: [],
+      config: criarConfigPadrao(),
+      modalWaContexto: null,
+      tomAtual: 'lembrete',
+      syncTimerId: null,
+      modoRetiradaRestrito: false,
+      modoTesteCheckout: false,
+      codigoUrlInicial: '',
+      checkoutLivroAtual: null,
+      etiquetaLivroAtualId: null
+    };
+
+    function carregarConfig() {
+      try {
+        const bruto = localStorage.getItem(CONFIG_KEY);
+        if (bruto) {
+          state.config = { ...criarConfigPadrao(), ...JSON.parse(bruto) };
+        }
+        const urlAutoGithub = detectarUrlCheckoutNoMesmoDiretorio();
+        if (urlAutoGithub && (!state.config.qrBaseUrl || state.config.qrBaseUrl === DEFAULT_QR_BASE_URL)) {
+          state.config.qrBaseUrl = urlAutoGithub;
+        }
+      } catch (err) {
+        console.error('Erro ao carregar configuração do Sheets:', err);
+        state.config = criarConfigPadrao();
+      }
+    }
+
+    function salvarConfig() {
+      try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(state.config));
+      } catch (err) {
+        console.error('Erro ao salvar configuração do Sheets:', err);
+      }
+    }
+
+    function carregarEstado() {
+      carregarConfig();
+      try {
+        LEGACY_STORAGE_KEYS.forEach((chaveAntiga) => {
+          localStorage.removeItem(chaveAntiga);
+        });
+
+        const bruto = localStorage.getItem(STORAGE_KEY);
+        if (!bruto) {
+          const vazio = criarDadosIniciaisVazios();
+          state.livros = vazio.livros;
+          state.membros = vazio.membros;
+          state.emprestimos = vazio.emprestimos;
+          salvarEstado();
+          return;
+        }
+        const parsed = JSON.parse(bruto);
+        if (Array.isArray(parsed.livros) && Array.isArray(parsed.emprestimos)) {
+          state.livros = parsed.livros;
+          state.emprestimos = parsed.emprestimos;
+          state.membros = Array.isArray(parsed.membros) ? parsed.membros : extrairMembrosDeEmprestimos(parsed.emprestimos);
+        } else {
+          throw new Error('Estrutura inválida');
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados do localStorage:', err);
+        const vazio = criarDadosIniciaisVazios();
+        state.livros = vazio.livros;
+        state.membros = vazio.membros;
+        state.emprestimos = vazio.emprestimos;
+        salvarEstado();
+      }
+    }
+
+    function extrairMembrosDeEmprestimos(emprestimos) {
+      const mapa = new Map();
+      (emprestimos || []).forEach((e, idx) => {
+        if (!e.membroNome) return;
+        const chave = e.membroNome.trim().toLowerCase();
+        if (!mapa.has(chave)) {
+          mapa.set(chave, {
+            id: `mem-auto-${idx + 1}`,
+            nome: e.membroNome.trim(),
+            whatsapp: apenasDigitos(e.whatsapp),
+            ministerio: e.ministerio || ''
+          });
+        }
+      });
+      return Array.from(mapa.values());
+    }
+
+    function salvarEstado() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          livros: state.livros,
+          membros: state.membros,
+          emprestimos: state.emprestimos
+        }));
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+        mostrarToast('Não foi possível salvar no navegador. Verifique o espaço disponível.', 'erro');
+      }
+    }
+
+    // ==================== PARSERS E INTEGRAÇÃO GOOGLE SHEETS ====================
+
+    function extrairIdPlanilha(fonte) {
+      const limpo = String(fonte || '').trim();
+      if (!limpo) return '';
+      const matchUrl = limpo.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (matchUrl && matchUrl[1]) return matchUrl[1];
+      if (/^[a-zA-Z0-9-_]{20,}$/.test(limpo)) return limpo;
+      return '';
+    }
+
+    function normalizarChaveColuna(chave) {
+      return String(chave || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    }
+
+    function converterDataFlexivel(valor) {
+      if (!valor) return '';
+      if (valor instanceof Date && !Number.isNaN(valor.getTime())) {
+        return formatarDataISO(valor);
+      }
+      const str = String(valor).trim();
+      if (!str) return '';
+      // Formato Date(ano, mes0Based, dia) vindo do gviz
+      const matchGvizDate = str.match(/^Date\((\d+),(\d+),(\d+)/);
+      if (matchGvizDate) {
+        const d = new Date(Number(matchGvizDate[1]), Number(matchGvizDate[2]), Number(matchGvizDate[3]), 12, 0, 0);
+        return formatarDataISO(d);
+      }
+      // ISO YYYY-MM-DD
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+      }
+      // BR DD/MM/AAAA ou DD/MM/AA
+      const matchBR = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+      if (matchBR) {
+        const dia = Number(matchBR[1]);
+        const mes = Number(matchBR[2]) - 1;
+        let ano = Number(matchBR[3]);
+        if (ano < 100) ano += 2000;
+        return formatarDataISO(new Date(ano, mes, dia, 12, 0, 0));
+      }
+      const parsed = new Date(str);
+      if (!Number.isNaN(parsed.getTime())) {
+        return formatarDataISO(parsed);
+      }
+      return '';
+    }
+
+    // Parser CSV completo com suporte a aspas e quebras de linha dentro de campos
+    function parsearCSV(textoCSV) {
+      const linhas = [];
+      let atual = [];
+      let campo = '';
+      let entreAspas = false;
+      const texto = String(textoCSV || '').replace(/^\uFEFF/, '');
+
+      for (let i = 0; i < texto.length; i++) {
+        const ch = texto[i];
+        const prox = texto[i + 1];
+
+        if (ch === '"') {
+          if (entreAspas && prox === '"') {
+            campo += '"';
+            i++;
+          } else {
+            entreAspas = !entreAspas;
+          }
+        } else if (ch === ',' && !entreAspas) {
+          atual.push(campo);
+          campo = '';
+        } else if ((ch === '\n' || ch === '\r') && !entreAspas) {
+          if (ch === '\r' && prox === '\n') i++;
+          atual.push(campo);
+          if (atual.some((c) => c.trim() !== '')) {
+            linhas.push(atual);
+          }
+          atual = [];
+          campo = '';
+        } else {
+          campo += ch;
+        }
+      }
+      if (campo.length > 0 || atual.length > 0) {
+        atual.push(campo);
+        if (atual.some((c) => c.trim() !== '')) {
+          linhas.push(atual);
+        }
+      }
+
+      if (linhas.length < 2) return [];
+      const cabecalhos = linhas[0].map((h) => normalizarChaveColuna(h));
+      return linhas.slice(1).map((linha) => {
+        const obj = {};
+        cabecalhos.forEach((col, idx) => {
+          if (col) obj[col] = (linha[idx] || '').trim();
+        });
+        return obj;
+      });
+    }
+
+    // Parser de resposta Google Visualization (gviz) em JSON ou JSONP
+    function parsearRespostaGviz(textoBruto) {
+      const limpo = String(textoBruto || '').trim();
+      const matchJsonp = limpo.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?\s*$/);
+      const jsonStr = matchJsonp ? matchJsonp[1] : limpo;
+      const data = JSON.parse(jsonStr);
+      if (data.status === 'error') {
+        const detalheErro = data.errors?.[0]?.detailed_message || data.errors?.[0]?.message || 'Erro gviz';
+        throw new Error(detalheErro);
+      }
+      const cols = (data.table?.cols || []).map((c, i) => normalizarChaveColuna(c.label || c.id || `col_${i}`));
+      const rows = data.table?.rows || [];
+      return rows.map((r) => {
+        const obj = {};
+        (r.c || []).forEach((celula, idx) => {
+          const chave = cols[idx] || `col_${idx}`;
+          const valor = celula ? (celula.f || celula.v || '') : '';
+          obj[chave] = String(valor ?? '').trim();
+        });
+        return obj;
+      });
+    }
+
+    function buscarViaJSONP(urlBase) {
+      return new Promise((resolve, reject) => {
+        const nomeCallback = `cbSheets_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+        const separador = urlBase.includes('?') ? '&' : '?';
+        const urlCompleta = `${urlBase}${separador}tqx=out:json;responseHandler:${nomeCallback}`;
+        const script = document.createElement('script');
+
+        const timeout = setTimeout(() => {
+          limpar();
+          reject(new Error('Tempo esgotado ao consultar a planilha via JSONP.'));
+        }, 9000);
+
+        function limpar() {
+          clearTimeout(timeout);
+          delete window[nomeCallback];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[nomeCallback] = (resposta) => {
+          limpar();
+          try {
+            const cols = (resposta.table?.cols || []).map((c, i) => normalizarChaveColuna(c.label || c.id || `col_${i}`));
+            const rows = (resposta.table?.rows || []).map((r) => {
+              const obj = {};
+              (r.c || []).forEach((celula, idx) => {
+                const chave = cols[idx] || `col_${idx}`;
+                obj[chave] = String(celula ? (celula.f || celula.v || '') : '').trim();
+              });
+              return obj;
+            });
+            resolve(rows);
+          } catch (e) {
+            reject(e);
+          }
+        };
+
+        script.onerror = () => {
+          limpar();
+          reject(new Error('Falha ao carregar script JSONP da planilha. Verifique se ela está pública.'));
+        };
+
+        script.src = urlCompleta;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function buscarLinhasDaAba(fonte, nomeAba, modoLeitura) {
+      const textoFonte = String(fonte || '').trim();
+      const idPlanilha = extrairIdPlanilha(textoFonte);
+
+      // Caso 1: URL de Web App (Apps Script) ou endpoint JSON direto
+      if (modoLeitura === 'webapp' || (/^https?:\/\//i.test(textoFonte) && !idPlanilha && !textoFonte.includes('export?format=csv'))) {
+        const sep = textoFonte.includes('?') ? '&' : '?';
+        const url = `${textoFonte}${sep}aba=${encodeURIComponent(nomeAba)}&sheet=${encodeURIComponent(nomeAba)}`;
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} ao consultar Web App`);
+        const json = await resp.json();
+        const listaBruta = Array.isArray(json)
+          ? json
+          : (json[nomeAba] || json[nomeAba.toLowerCase()] || json.data || json.rows || []);
+        return listaBruta.map((item) => {
+          const norm = {};
+          Object.entries(item || {}).forEach(([k, v]) => {
+            norm[normalizarChaveColuna(k)] = String(v ?? '').trim();
+          });
+          return norm;
+        });
+      }
+
+      // Caso 2: URL CSV direta já fornecida
+      if (modoLeitura === 'csv' && /^https?:\/\//i.test(textoFonte) && !idPlanilha) {
+        const resp = await fetch(textoFonte);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status} ao baixar CSV`);
+        return parsearCSV(await resp.text());
+      }
+
+      if (!idPlanilha) {
+        throw new Error('URL ou ID da planilha inválido. Cole o link completo do Google Sheets ou o ID da planilha.');
+      }
+
+      const urlGviz = `https://docs.google.com/spreadsheets/d/${idPlanilha}/gviz/tq?sheet=${encodeURIComponent(nomeAba)}`;
+      const urlCsv = `https://docs.google.com/spreadsheets/d/${idPlanilha}/export?format=csv&sheet=${encodeURIComponent(nomeAba)}`;
+
+      if (modoLeitura === 'csv') {
+        const resp = await fetch(urlCsv);
+        if (!resp.ok) throw new Error(`Não foi possível ler a aba "${nomeAba}" como CSV.`);
+        return parsearCSV(await resp.text());
+      }
+
+      if (modoLeitura === 'gviz') {
+        try {
+          const resp = await fetch(`${urlGviz}&tqx=out:json`);
+          if (!resp.ok) throw new Error('Falha no fetch gviz');
+          return parsearRespostaGviz(await resp.text());
+        } catch (_err) {
+          return await buscarViaJSONP(urlGviz);
+        }
+      }
+
+      // Modo 'auto': tenta gviz fetch -> CSV fetch -> gviz JSONP
+      try {
+        const resp = await fetch(`${urlGviz}&tqx=out:json`);
+        if (resp.ok) {
+          return parsearRespostaGviz(await resp.text());
+        }
+      } catch (_e1) {
+        // segue para CSV
+      }
+
+      try {
+        const respCsv = await fetch(urlCsv);
+        if (respCsv.ok) {
+          return parsearCSV(await respCsv.text());
+        }
+      } catch (_e2) {
+        // segue para JSONP
+      }
+
+      return await buscarViaJSONP(urlGviz);
+    }
+
+    function pegarCampo(linha, candidatos) {
+      for (const chave of candidatos) {
+        if (linha[chave] !== undefined && String(linha[chave]).trim() !== '') {
+          return String(linha[chave]).trim();
+        }
+      }
+      return '';
+    }
+
+    function mapearLivrosPlanilha(linhas) {
+      return (linhas || [])
+        .map((l, idx) => {
+          const codigo = pegarCampo(l, ['codigo', 'cod', 'codigo_livro', 'id_livro', 'tombo', 'identificacao']).toUpperCase();
+          const titulo = pegarCampo(l, ['titulo', 'livro', 'nome_livro', 'obra', 'nome']);
+          const autor = pegarCampo(l, ['autor', 'autora', 'autores', 'escritor']) || 'Autor não informado';
+          const categoria = pegarCampo(l, ['categoria', 'tema', 'assunto', 'genero', 'classificacao']) || 'Geral';
+          if (!titulo && !codigo) return null;
+          return {
+            id: codigo ? `sheet-liv-${codigo}` : `sheet-liv-${idx + 1}`,
+            codigo: codigo || `BIB-${String(idx + 1).padStart(3, '0')}`,
+            titulo: titulo || `Livro ${codigo}`,
+            autor,
+            categoria
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function mapearMembrosPlanilha(linhas) {
+      return (linhas || [])
+        .map((m, idx) => {
+          const nome = pegarCampo(m, ['nome', 'membro', 'nome_completo', 'leitor', 'pessoa']);
+          const whatsapp = apenasDigitos(pegarCampo(m, ['whatsapp', 'telefone', 'celular', 'fone', 'contato']));
+          const ministerio = pegarCampo(m, ['ministerio', 'celula', 'grupo', 'rede', 'departamento']);
+          if (!nome) return null;
+          return {
+            id: `sheet-mem-${idx + 1}`,
+            nome,
+            whatsapp,
+            ministerio
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function mapearEmprestimosPlanilha(linhas, livrosMapeados, membrosMapeados) {
+      const porCodigo = new Map();
+      const porTitulo = new Map();
+      livrosMapeados.forEach((lv) => {
+        porCodigo.set(lv.codigo.toUpperCase(), lv);
+        porTitulo.set(lv.titulo.toLowerCase(), lv);
+      });
+
+      const porNomeMembro = new Map();
+      membrosMapeados.forEach((mb) => {
+        porNomeMembro.set(mb.nome.toLowerCase(), mb);
+      });
+
+      return (linhas || [])
+        .map((e, idx) => {
+          const codigoLivro = pegarCampo(e, ['codigo_livro', 'codigo', 'cod_livro', 'livro_codigo', 'tombo']).toUpperCase();
+          const tituloLivro = pegarCampo(e, ['titulo_livro', 'titulo', 'livro', 'obra']);
+          const membroNome = pegarCampo(e, ['membro', 'nome', 'nome_membro', 'leitor', 'pessoa', 'quem_retirou']);
+          if (!membroNome && !codigoLivro && !tituloLivro) return null;
+
+          let livroEncontrado = codigoLivro ? porCodigo.get(codigoLivro) : null;
+          if (!livroEncontrado && tituloLivro) {
+            livroEncontrado = porTitulo.get(tituloLivro.toLowerCase()) || null;
+          }
+          if (!livroEncontrado && (codigoLivro || tituloLivro)) {
+            const criado = {
+              id: `sheet-liv-ext-${idx + 1}`,
+              codigo: codigoLivro || `EXT-${String(idx + 1).padStart(3, '0')}`,
+              titulo: tituloLivro || `Livro ${codigoLivro}`,
+              autor: 'Acervo da Planilha',
+              categoria: 'Geral'
+            };
+            livrosMapeados.push(criado);
+            porCodigo.set(criado.codigo.toUpperCase(), criado);
+            livroEncontrado = criado;
+          }
+
+          const membroRef = membroNome ? porNomeMembro.get(membroNome.toLowerCase()) : null;
+          const whatsappBruto = pegarCampo(e, ['whatsapp', 'telefone', 'celular', 'fone']);
+          const whatsapp = apenasDigitos(whatsappBruto || membroRef?.whatsapp || '');
+          const ministerio = pegarCampo(e, ['ministerio', 'celula', 'grupo']) || membroRef?.ministerio || '';
+
+          const dataRetirada = converterDataFlexivel(
+            pegarCampo(e, ['data_retirada', 'retirada', 'data_emprestimo', 'emprestimo', 'data_saida', 'data'])
+          ) || hojeISO();
+
+          let dataDevolucaoPrevista = converterDataFlexivel(
+            pegarCampo(e, ['data_devolucao', 'devolucao_prevista', 'prazo', 'vencimento', 'data_prevista'])
+          );
+          if (!dataDevolucaoPrevista) {
+            dataDevolucaoPrevista = proximoDomingoAposISO(adicionarDiasISO(dataRetirada, 14), true);
+          }
+
+          const dataDevolucaoReal = converterDataFlexivel(
+            pegarCampo(e, ['data_devolvido', 'devolvido_em', 'data_baixa', 'retorno', 'data_devolucao_real'])
+          );
+
+          const statusBruto = pegarCampo(e, ['status', 'situacao', 'estado']).toLowerCase();
+          const estaDevolvido =
+            Boolean(dataDevolucaoReal) ||
+            ['devolvido', 'devolvida', 'concluido', 'concluida', 'finalizado', 'retornado', 'entregue'].some((p) =>
+              statusBruto.includes(p)
+            );
+
+          return {
+            id: pegarCampo(e, ['id', 'id_emprestimo', 'registro']) || `sheet-emp-${idx + 1}`,
+            livroId: livroEncontrado ? livroEncontrado.id : `liv-desconhecido-${idx + 1}`,
+            membroNome: membroNome || 'Membro não informado',
+            whatsapp,
+            ministerio,
+            dataRetirada,
+            dataDevolucaoPrevista,
+            status: estaDevolvido ? 'devolvido' : 'ativo',
+            dataDevolucaoReal: estaDevolvido ? (dataDevolucaoReal || hojeISO()) : null
+          };
+        })
+        .filter(Boolean);
+    }
+
+    async function sincronizarComGoogleSheets(silencioso = false) {
+      const fonte = state.config.fonte.trim();
+      if (!fonte) {
+        if (!silencioso) {
+          mostrarToast('Cole a URL ou o ID da planilha do Google Sheets antes de sincronizar.', 'aviso');
+        }
+        atualizarIndicadorConexao();
+        return;
+      }
+
+      const btnHeader = document.getElementById('btn-sync-header');
+      const btnConectar = document.getElementById('btn-salvar-conectar');
+      if (btnHeader) btnHeader.disabled = true;
+      if (btnConectar) btnConectar.disabled = true;
+      atualizarStatusDetalhe('Sincronizando dados com o Google Sheets...');
+
+      try {
+        const modo = state.config.modoLeitura || 'auto';
+        const abaAcervo = state.config.abaAcervo.trim() || 'Acervo';
+        const abaMembros = state.config.abaMembros.trim() || 'Membros';
+        const abaEmprestimos = state.config.abaEmprestimos.trim() || 'Emprestimos';
+
+        const [linhasAcervo, linhasMembros, linhasEmprestimos] = await Promise.all([
+          buscarLinhasDaAba(fonte, abaAcervo, modo),
+          buscarLinhasDaAba(fonte, abaMembros, modo).catch(() => []),
+          buscarLinhasDaAba(fonte, abaEmprestimos, modo)
+        ]);
+
+        const livrosMapeados = mapearLivrosPlanilha(linhasAcervo);
+        const membrosMapeados = mapearMembrosPlanilha(linhasMembros);
+        const emprestimosMapeados = mapearEmprestimosPlanilha(linhasEmprestimos, livrosMapeados, membrosMapeados);
+
+        state.livros = livrosMapeados;
+        state.membros = membrosMapeados.length > 0 ? membrosMapeados : extrairMembrosDeEmprestimos(emprestimosMapeados);
+        state.emprestimos = emprestimosMapeados;
+        state.config.conectado = true;
+        state.config.ultimaSync = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        salvarConfig();
+        salvarEstado();
+        renderizarTudo();
+        atualizarIndicadorConexao();
+
+        if (!silencioso) {
+          mostrarToast(
+            `Planilha sincronizada: ${state.livros.length} livros, ${state.membros.length} membros e ${state.emprestimos.filter((e) => e.status === 'ativo').length} empréstimos ativos.`
+          );
+        }
+      } catch (err) {
+        console.error('Erro na sincronização com Google Sheets:', err);
+        state.config.conectado = false;
+        salvarConfig();
+        atualizarIndicadorConexao();
+        atualizarStatusDetalhe(
+          `Não foi possível ler a planilha (${err.message}). Mantendo os dados locais/demo salvos.`
+        );
+        if (!silencioso) {
+          mostrarToast(
+            'Falha ao ler o Google Sheets. Verifique se a planilha está publicada/compartilhada e o nome das abas.',
+            'erro'
+          );
+        }
+      } finally {
+        if (btnHeader) btnHeader.disabled = false;
+        if (btnConectar) btnConectar.disabled = false;
+      }
+    }
+
+    function configurarAutoSync() {
+      if (state.syncTimerId) {
+        clearInterval(state.syncTimerId);
+        state.syncTimerId = null;
+      }
+      const segundos = Number(state.config.autoSyncSegundos || 0);
+      if (segundos > 0 && state.config.fonte.trim()) {
+        state.syncTimerId = setInterval(() => {
+          sincronizarComGoogleSheets(true);
+        }, segundos * 1000);
+      }
+    }
+
+    function atualizarStatusDetalhe(texto) {
+      const el = document.getElementById('sheets-status-detalhe');
+      if (el) el.textContent = texto;
+    }
+
+    function atualizarIndicadorConexao() {
+      const dot = document.getElementById('header-sync-dot');
+      const label = document.getElementById('header-sync-label');
+      const ultima = document.getElementById('sheets-ultima-sync');
+
+      if (state.config.conectado && state.config.fonte.trim()) {
+        dot.className = 'w-2 h-2 rounded-full bg-black';
+        label.textContent = 'Google Sheets Conectado';
+        atualizarStatusDetalhe(
+          `Sincronizado com a planilha (${state.config.abaAcervo} / ${state.config.abaMembros} / ${state.config.abaEmprestimos}).`
+        );
+      } else if (state.config.fonte.trim()) {
+        dot.className = 'w-2 h-2 rounded-full bg-neutral-900';
+        label.textContent = 'Erro de Conexão • Modo Local';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-neutral-400';
+        label.textContent = 'Cadastro Local / Zerado';
+        atualizarStatusDetalhe(
+          'Sistema vazio e pronto para cadastro. Conecte uma planilha do Google Sheets ou cadastre seus livros, membros e empréstimos.'
+        );
+      }
+
+      ultima.textContent = state.config.ultimaSync
+        ? `Última sincronização: ${state.config.ultimaSync}`
+        : 'Base limpa pronta para uso';
+    }
+
+    function baixarModeloCSV(tipo) {
+      let conteudo = '';
+      let nomeArquivo = 'modelo.csv';
+
+      if (tipo === 'acervo') {
+        conteudo = [
+          'codigo,titulo,autor,categoria',
+          'BIB-001,,,'
+        ].join('\n');
+        nomeArquivo = 'modelo-acervo-biblioteca.csv';
+      } else if (tipo === 'membros') {
+        conteudo = [
+          'nome,whatsapp,ministerio',
+          ',,'
+        ].join('\n');
+        nomeArquivo = 'modelo-membros-biblioteca.csv';
+      } else {
+        conteudo = [
+          'codigo_livro,membro,whatsapp,data_retirada,data_devolucao,status,data_devolvido',
+          ',,,,,,'
+        ].join('\n');
+        nomeArquivo = 'modelo-emprestimos-biblioteca.csv';
+      }
+
+      try {
+        const blob = new Blob(['\uFEFF' + conteudo], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nomeArquivo;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        mostrarToast(`Modelo "${nomeArquivo}" baixado para importar no Google Sheets.`);
+      } catch (err) {
+        console.error('Erro ao baixar CSV:', err);
+        mostrarToast('Não foi possível baixar o modelo CSV.', 'erro');
+      }
+    }
+
+    function mostrarToast(mensagem, tipo = 'sucesso') {
+      const box = document.getElementById('toast-box');
+      const msg = document.getElementById('toast-message');
+      msg.textContent = mensagem;
+      box.className = 'rounded-xl px-4 py-3 text-sm font-medium border shadow-xs flex items-center justify-between gap-3 ';
+      if (tipo === 'erro') {
+        box.className += 'bg-black border-black text-white';
+      } else if (tipo === 'aviso') {
+        box.className += 'bg-[#f4f4f4] border-neutral-400 text-black';
+      } else {
+        box.className += 'bg-white border-neutral-300 text-black';
+      }
+      box.classList.remove('hidden');
+    }
+
+    function obterLivroPorId(id) {
+      return state.livros.find((l) => l.id === id) || null;
+    }
+
+    function livroEstaEmprestado(livroId) {
+      return state.emprestimos.some((e) => e.livroId === livroId && e.status === 'ativo');
+    }
+
+    function classificarEmprestimo(emprestimo) {
+      const diff = diferencaDiasDevolucao(emprestimo.dataDevolucaoPrevista);
+      if (diff < 0) {
+        return {
+          chave: 'atrasado',
+          rotulo: `Atrasado (${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'dia' : 'dias'})`,
+          badgeClass: 'bg-red-600 text-white border-red-600',
+          cardClass: 'border-red-400 bg-red-50/50',
+          tomSugerido: 'pendente'
+        };
+      }
+      if (diff <= 3) {
+        const textoProx = diff === 0 ? 'Vence hoje' : `Vence em ${diff} ${diff === 1 ? 'dia' : 'dias'}`;
+        return {
+          chave: 'proximo',
+          rotulo: textoProx,
+          badgeClass: 'bg-neutral-200 text-black border-neutral-400',
+          cardClass: 'border-neutral-400 bg-white',
+          tomSugerido: 'lembrete'
+        };
+      }
+      return {
+        chave: 'em_dia',
+        rotulo: `Em dia (${diff} dias restantes)`,
+        badgeClass: 'bg-[#f4f4f4] text-neutral-800 border-neutral-300',
+        cardClass: 'border-neutral-200 bg-white',
+        tomSugerido: 'lembrete'
+      };
+    }
+
+    // Atualiza estatísticas do topo
+    function renderizarEstatisticas() {
+      const ativos = state.emprestimos.filter((e) => e.status === 'ativo');
+      const atrasados = ativos.filter((e) => classificarEmprestimo(e).chave === 'atrasado');
+      const emprestadosCount = ativos.length;
+      const disponiveisCount = Math.max(0, state.livros.length - emprestadosCount);
+
+      document.getElementById('stat-total').textContent = state.livros.length;
+      document.getElementById('stat-disponiveis').textContent = disponiveisCount;
+      document.getElementById('stat-emprestados').textContent = emprestadosCount;
+      document.getElementById('stat-atrasados').textContent = atrasados.length;
+      document.getElementById('badge-ativos').textContent = emprestadosCount;
+      document.getElementById('badge-membros').textContent = state.membros.length;
+    }
+
+    // Renderiza a aba de Empréstimos Ativos e Histórico
+    function renderizarEmprestimos() {
+      const busca = document.getElementById('busca-emprestimos').value.trim().toLowerCase();
+      const filtroStatus = document.getElementById('filtro-status-emprestimo').value;
+      const container = document.getElementById('lista-emprestimos');
+
+      const ativos = state.emprestimos
+        .filter((e) => e.status === 'ativo')
+        .map((e) => ({
+          emprestimo: e,
+          livro: obterLivroPorId(e.livroId),
+          statusInfo: classificarEmprestimo(e)
+        }))
+        .filter(({ emprestimo, livro, statusInfo }) => {
+          if (filtroStatus !== 'todos' && statusInfo.chave !== filtroStatus) return false;
+          if (!busca) return true;
+          const alvo = [
+            livro?.codigo,
+            livro?.titulo,
+            livro?.autor,
+            emprestimo.membroNome,
+            emprestimo.ministerio,
+            emprestimo.whatsapp
+          ]
+            .join(' ')
+            .toLowerCase();
+          return alvo.includes(busca);
+        })
+        .sort((a, b) => {
+          const ordem = { atrasado: 0, proximo: 1, em_dia: 2 };
+          if (ordem[a.statusInfo.chave] !== ordem[b.statusInfo.chave]) {
+            return ordem[a.statusInfo.chave] - ordem[b.statusInfo.chave];
+          }
+          return a.emprestimo.dataDevolucaoPrevista.localeCompare(b.emprestimo.dataDevolucaoPrevista);
+        });
+
+      if (ativos.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-neutral-300 bg-[#f4f4f4]">
+            <p class="text-sm font-semibold text-black">Nenhum empréstimo ativo encontrado.</p>
+            <p class="text-xs text-neutral-500 mt-1">Cadastre livros na aba "Acervo" e registre retiradas em "Novo Empréstimo" ou sincronize sua planilha.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = ativos
+          .map(({ emprestimo, livro, statusInfo }) => {
+            const tituloLivro = livro ? livro.titulo : 'Livro removido do acervo';
+            const codigoLivro = livro ? livro.codigo : 'SEM-COD';
+            return `
+              <article class="rounded-2xl border p-4 transition ${statusInfo.cardClass}">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg bg-black text-white text-xs font-bold tracking-wide">${escaparHTML(codigoLivro)}</span>
+                      <h4 class="text-base font-bold text-black">${escaparHTML(tituloLivro)}</h4>
+                      <span class="px-2.5 py-0.5 rounded-full border text-xs font-semibold ${statusInfo.badgeClass}">${escaparHTML(statusInfo.rotulo)}</span>
+                    </div>
+                    <div class="text-sm text-neutral-700 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span><strong>Membro:</strong> ${escaparHTML(emprestimo.membroNome)}</span>
+                      <span><strong>WhatsApp:</strong> ${escaparHTML(formatarTelefoneBR(emprestimo.whatsapp))}</span>
+                      ${emprestimo.ministerio ? `<span><strong>Grupo:</strong> ${escaparHTML(emprestimo.ministerio)}</span>` : ''}
+                    </div>
+                    <div class="text-xs text-neutral-500 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span>Retirado em: <strong>${formatarDataBR(emprestimo.dataRetirada)}</strong></span>
+                      <span class="${statusInfo.chave === 'atrasado' ? 'text-red-700 font-semibold' : ''}">Devolução prevista: <strong>${formatarDataBR(emprestimo.dataDevolucaoPrevista)}</strong></span>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="abrirModalWhatsApp('${emprestimo.id}', '${statusInfo.tomSugerido}')" class="px-3.5 py-2 rounded-xl bg-[#74d44d] hover:bg-[#63c23d] text-neutral-950 text-xs sm:text-sm font-bold shadow-2xs transition cursor-pointer">
+                      Cobrar / Avisar no WhatsApp
+                    </button>
+                    <button type="button" onclick="registrarDevolucao('${emprestimo.id}')" class="px-3.5 py-2 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold shadow-2xs transition cursor-pointer">
+                      Registrar Devolução
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      renderizarHistorico();
+    }
+
+    function renderizarHistorico() {
+      const devolvidos = state.emprestimos
+        .filter((e) => e.status === 'devolvido')
+        .sort((a, b) => (b.dataDevolucaoReal || '').localeCompare(a.dataDevolucaoReal || ''));
+
+      const contador = document.getElementById('contador-historico');
+      const lista = document.getElementById('lista-historico');
+      contador.textContent = `${devolvidos.length} ${devolvidos.length === 1 ? 'devolução' : 'devoluções'}`;
+
+      if (devolvidos.length === 0) {
+        lista.innerHTML = `<p class="py-4 text-xs text-neutral-500">Nenhuma devolução registrada até o momento.</p>`;
+      } else {
+        lista.innerHTML = devolvidos
+          .slice(0, 8)
+          .map((emp) => {
+            const livro = obterLivroPorId(emp.livroId);
+            return `
+              <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <span class="font-semibold text-black">${escaparHTML(livro ? livro.titulo : 'Livro')}</span>
+                  <span class="text-neutral-500"> • devolvido por </span>
+                  <span class="font-medium text-neutral-800">${escaparHTML(emp.membroNome)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="text-xs text-neutral-500">
+                    Devolvido em <strong>${formatarDataBR(emp.dataDevolucaoReal)}</strong>
+                    (previsto: ${formatarDataBR(emp.dataDevolucaoPrevista)})
+                  </span>
+                  <button type="button" onclick="cancelarDevolucao('${emp.id}')" class="px-2.5 py-1 rounded-lg border border-neutral-300 bg-[#f4f4f4] hover:bg-neutral-200 text-xs font-semibold text-black transition cursor-pointer">
+                    Desfazer devolução
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // Atualiza o select de livros disponíveis e o autocompletar de membros
+    function atualizarFormularioEmprestimo() {
+      const select = document.getElementById('emprestimo-livro');
+      const valorAtual = select.value;
+      const disponiveis = state.livros.filter((l) => !livroEstaEmprestado(l.id));
+
+      select.innerHTML = `<option value="">Selecione um livro disponível...</option>` +
+        disponiveis
+          .map((l) => `<option value="${l.id}">${escaparHTML(l.codigo)} — ${escaparHTML(l.titulo)} (${escaparHTML(l.autor)})</option>`)
+          .join('');
+
+      if (valorAtual && disponiveis.some((l) => l.id === valorAtual)) {
+        select.value = valorAtual;
+      }
+
+      atualizarInfoLivroSelecionado();
+      // Autocompletar membros cadastrados + empréstimos anteriores
+      const mapaMembros = new Map();
+      state.membros.forEach((m) => {
+        if (m.nome) mapaMembros.set(m.nome.toLowerCase(), m);
+      });
+      state.emprestimos.forEach((e) => {
+        if (e.membroNome) {
+          const chave = e.membroNome.toLowerCase();
+          if (!mapaMembros.has(chave)) {
+            mapaMembros.set(chave, {
+              nome: e.membroNome,
+              whatsapp: e.whatsapp,
+              ministerio: e.ministerio
+            });
+          }
+        }
+      });
+
+      const datalist = document.getElementById('sugestoes-membros');
+      datalist.innerHTML = Array.from(mapaMembros.values())
+        .map((m) => `<option value="${escaparHTML(m.nome)}">${escaparHTML(m.ministerio || 'Membro da igreja')}</option>`)
+        .join('');
+    }
+
+    function atualizarInfoLivroSelecionado() {
+      const livroId = document.getElementById('emprestimo-livro').value;
+      const info = document.getElementById('info-livro-selecionado');
+      const livro = obterLivroPorId(livroId);
+      if (!livro) {
+        info.textContent = '';
+        return;
+      }
+      info.textContent = `Código: ${livro.codigo} • Autor(a): ${livro.autor} • Categoria: ${livro.categoria}`;
+    }
+
+    // Renderiza a aba de Acervo
+    function renderizarAcervo() {
+      const busca = document.getElementById('busca-acervo').value.trim().toLowerCase();
+      const filtroStatus = document.getElementById('filtro-status-acervo').value;
+      const container = document.getElementById('lista-acervo');
+
+      const filtrados = state.livros.filter((livro) => {
+        const emprestado = livroEstaEmprestado(livro.id);
+        if (filtroStatus === 'disponivel' && emprestado) return false;
+        if (filtroStatus === 'emprestado' && !emprestado) return false;
+
+        if (!busca) return true;
+        const texto = `${livro.codigo} ${livro.titulo} ${livro.autor} ${livro.categoria}`.toLowerCase();
+        return texto.includes(busca);
+      });
+
+      if (filtrados.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-neutral-300">
+            <p class="text-sm font-medium text-neutral-700">Nenhum livro cadastrado no acervo ainda.</p>
+            <p class="text-xs text-neutral-500 mt-1">Use o formulário ao lado para adicionar o primeiro livro ou conecte sua planilha.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtrados
+        .map((livro) => {
+          const emprestado = livroEstaEmprestado(livro.id);
+          const empAtivo = emprestado
+            ? state.emprestimos.find((e) => e.livroId === livro.id && e.status === 'ativo')
+            : null;
+
+          return `
+            <div class="rounded-2xl border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-[#f4f4f4] transition">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-black text-white text-xs font-bold">${escaparHTML(livro.codigo)}</span>
+                  <h4 class="text-sm sm:text-base font-bold text-black">${escaparHTML(livro.titulo)}</h4>
+                  ${
+                    emprestado
+                      ? `<span class="px-2.5 py-0.5 rounded-full bg-neutral-200 text-black text-xs font-semibold">Com ${escaparHTML(empAtivo ? empAtivo.membroNome : 'membro')}</span>`
+                      : `<span class="px-2.5 py-0.5 rounded-full bg-[#f4f4f4] border border-neutral-300 text-black text-xs font-semibold">Disponível</span>`
+                  }
+                </div>
+                <p class="text-xs text-neutral-500">
+                  Autor(a): <strong>${escaparHTML(livro.autor)}</strong> • Categoria: ${escaparHTML(livro.categoria)}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="abrirModalEtiqueta('${livro.id}')" class="px-3 py-1.5 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-xs font-semibold text-black transition cursor-pointer">
+                  Etiqueta / QR
+                </button>
+                ${
+                  emprestado
+                    ? `<button type="button" onclick="ativarAba('painel')" class="px-3 py-1.5 rounded-xl bg-[#f4f4f4] text-black border border-neutral-300 text-xs font-semibold hover:bg-neutral-200 transition cursor-pointer">Ver Empréstimo</button>`
+                    : `<button type="button" onclick="prepararEmprestimoDireto('${livro.id}')" class="px-3 py-1.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-semibold transition cursor-pointer">Emprestar</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+    // Renderiza a aba de Membros
+    function renderizarMembros() {
+      const busca = (document.getElementById('busca-membros')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('lista-membros');
+      if (!container) return;
+
+      const filtrados = state.membros.filter((m) => {
+        if (!busca) return true;
+        return `${m.nome} ${m.whatsapp} ${m.ministerio || ''}`.toLowerCase().includes(busca);
+      });
+
+      if (filtrados.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-neutral-300">
+            <p class="text-sm font-medium text-neutral-700">Nenhum membro cadastrado ainda.</p>
+            <p class="text-xs text-neutral-500 mt-1">Cadastre membros no formulário ao lado ou importe pela planilha.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtrados
+        .map((m) => {
+          const ativosDoMembro = state.emprestimos.filter(
+            (e) => e.status === 'ativo' && e.membroNome.toLowerCase() === m.nome.toLowerCase()
+          );
+          const linkDireto = normalizarLinkWhatsApp(
+            m.whatsapp,
+            `Olá, ${m.nome.split(/\s+/)[0]}! Graça e paz, aqui é da biblioteca da igreja.`
+          );
+          return `
+            <div class="rounded-xl border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-[#f4f4f4] transition">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm sm:text-base font-bold text-black">${escaparHTML(m.nome)}</span>
+                  ${
+                    ativosDoMembro.length > 0
+                      ? `<span class="px-2.5 py-0.5 rounded-full bg-black text-white text-xs font-semibold">${ativosDoMembro.length} ${ativosDoMembro.length === 1 ? 'livro em mãos' : 'livros em mãos'}</span>`
+                      : `<span class="px-2.5 py-0.5 rounded-full bg-[#f4f4f4] text-neutral-700 border border-neutral-200 text-xs font-medium">Sem pendências ativas</span>`
+                  }
+                </div>
+                <p class="text-xs text-neutral-500">
+                  WhatsApp: <strong>${escaparHTML(formatarTelefoneBR(m.whatsapp) || 'Não informado')}</strong>
+                  ${m.ministerio ? ` • Grupo/Ministério: <strong>${escaparHTML(m.ministerio)}</strong>` : ''}
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${
+                  m.whatsapp
+                    ? `<a href="${linkDireto}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-[#74d44d] hover:bg-[#63c23d] text-neutral-950 text-xs font-bold transition">WhatsApp</a>`
+                    : ''
+                }
+                <button type="button" onclick="usarMembroEmEmprestimo('${escaparHTML(m.nome.replace(/'/g, "\\'"))}')" class="px-3 py-1.5 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-black text-xs font-semibold transition cursor-pointer">
+                  Novo Empréstimo
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function usarMembroEmEmprestimo(nomeMembro) {
+      ativarAba('emprestar');
+      const inputNome = document.getElementById('emprestimo-nome');
+      inputNome.value = nomeMembro;
+      inputNome.dispatchEvent(new Event('input'));
+      inputNome.focus();
+    }
+
+    // Renderiza a aba de Etiquetas / QR
+    function renderizarGradeEtiquetas() {
+      const busca = (document.getElementById('busca-etiquetas')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('grade-etiquetas');
+      if (!container) return;
+
+      const filtrados = state.livros.filter((l) => {
+        if (!busca) return true;
+        return `${l.codigo} ${l.titulo} ${l.autor}`.toLowerCase().includes(busca);
+      });
+
+      if (filtrados.length === 0) {
+        container.innerHTML = `<p class="text-sm text-neutral-500 col-span-full py-6 text-center">Cadastre livros na aba "Acervo" para gerar etiquetas e QR Codes.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtrados
+        .map((livro) => `
+          <div class="rounded-2xl border border-neutral-200 bg-[#f4f4f4] p-4 flex flex-col justify-between gap-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-md bg-black text-white text-xs font-bold">${escaparHTML(livro.codigo)}</span>
+              <h3 class="text-sm font-bold text-black mt-2">${escaparHTML(livro.titulo)}</h3>
+              <p class="text-xs text-neutral-500 mt-0.5">${escaparHTML(livro.autor)}</p>
+            </div>
+            <div class="space-y-2">
+              <button type="button" onclick="abrirModalEtiqueta('${livro.id}')" class="w-full py-2 px-3 rounded-xl bg-black hover:bg-neutral-800 text-xs font-semibold text-white transition cursor-pointer">
+                Gerar QR Code / Imprimir
+              </button>
+              <button type="button" onclick="abrirTesteCheckoutLivro('${livro.id}')" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-100 border border-neutral-300 text-xs font-semibold text-black transition cursor-pointer">
+                Testar Tela de Checkout deste Livro
+              </button>
+            </div>
+          </div>
+        `)
+        .join('');
+    }
+
+    // Troca de abas
+    function ativarAba(nomeAba) {
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.add('hidden');
+      });
+      document.getElementById(`tab-${nomeAba}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const ativo = btn.dataset.tab === nomeAba;
+        btn.className = 'tab-btn px-3 py-3 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer ';
+        if (btn.dataset.tab === 'etiquetas') {
+          btn.className += 'col-span-2 lg:col-span-1 ';
+        }
+        if (ativo) {
+          btn.className += 'bg-black text-white shadow-xs';
+        } else {
+          btn.className += 'text-neutral-600 hover:bg-[#f4f4f4]';
+        }
+      });
+
+      if (nomeAba === 'emprestar') {
+        atualizarFormularioEmprestimo();
+      } else if (nomeAba === 'acervo') {
+        renderizarAcervo();
+      } else if (nomeAba === 'membros') {
+        renderizarMembros();
+      } else if (nomeAba === 'etiquetas') {
+        renderizarGradeEtiquetas();
+      } else if (nomeAba === 'painel') {
+        renderizarEmprestimos();
+      }
+    }
+
+    function prepararEmprestimoDireto(livroId) {
+      ativarAba('emprestar');
+      document.getElementById('emprestimo-livro').value = livroId;
+      atualizarInfoLivroSelecionado();
+      document.getElementById('emprestimo-nome').focus();
+    }
+
+    // Registrar devolução
+    async function registrarDevolucao(emprestimoId) {
+      const idx = state.emprestimos.findIndex((e) => e.id === emprestimoId);
+      if (idx === -1) return;
+
+      const emp = state.emprestimos[idx];
+      const livro = obterLivroPorId(emp.livroId);
+      const dataDevolucao = hojeISO();
+      emp.status = 'devolvido';
+      emp.dataDevolucaoReal = dataDevolucao;
+
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast(`Devolução registrada: "${livro ? livro.titulo : 'Livro'}" devolvido por ${emp.membroNome}. Se foi engano, clique em "Desfazer devolução" no histórico abaixo.`);
+
+      await enviarRegistroParaWebAppSeConfigurado({
+        acao: 'devolucao',
+        codigo_livro: livro ? livro.codigo : '',
+        titulo_livro: livro ? livro.titulo : '',
+        membro: emp.membroNome,
+        data_devolvido: dataDevolucao
+      });
+    }
+
+    // Cancelar / desfazer devolução registrada por engano
+    async function cancelarDevolucao(emprestimoId) {
+      const idx = state.emprestimos.findIndex((e) => e.id === emprestimoId);
+      if (idx === -1) return;
+
+      const emp = state.emprestimos[idx];
+      const livro = obterLivroPorId(emp.livroId);
+
+      // Impede reabrir o empréstimo caso o mesmo livro já tenha sido retirado por outra pessoa depois
+      if (livroEstaEmprestado(emp.livroId)) {
+        mostrarToast(
+          `Não foi possível desfazer: o livro "${livro ? livro.titulo : ''}" já está em um novo empréstimo ativo.`,
+          'erro'
+        );
+        return;
+      }
+
+      emp.status = 'ativo';
+      emp.dataDevolucaoReal = null;
+
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast(`Devolução cancelada: "${livro ? livro.titulo : 'Livro'}" voltou para empréstimos ativos com ${emp.membroNome}.`, 'aviso');
+
+      await enviarRegistroParaWebAppSeConfigurado({
+        acao: 'desfazer_devolucao',
+        codigo_livro: livro ? livro.codigo : '',
+        membro: emp.membroNome
+      });
+    }
+
+    // Geração de mensagem pastoral para WhatsApp
+    function montarMensagemWhatsApp(emprestimo, livro, tom) {
+      const primeiroNome = (emprestimo.membroNome || 'irmão(ã)').trim().split(/\s+/)[0];
+      const titulo = livro ? livro.titulo : 'o livro da biblioteca';
+      const codigo = livro ? ` (${livro.codigo})` : '';
+      const dataFormatada = formatarDataBR(emprestimo.dataDevolucaoPrevista);
+
+      if (tom === 'pendente') {
+        return (
+          `Paz do Senhor, ${primeiroNome}! Tudo bem por aí? 😊\n\n` +
+          `Passando com carinho pela biblioteca da igreja para lembrar que o prazo de devolução do livro *${titulo}*${codigo} era até *${dataFormatada}*.\n\n` +
+          `Se você já tiver concluído a leitura, pode deixar na mesa da biblioteca no próximo culto. Caso ainda esteja lendo e precise de mais uns dias, é só me responder por aqui que combinamos!`
+        );
+      }
+
+      return (
+        `Olá, ${primeiroNome}! Graça e paz! ✨\n\n` +
+        `Lembrete carinhoso da biblioteca da igreja: o prazo do livro *${titulo}*${codigo} está previsto para *${dataFormatada}*.\n\n` +
+        `Se já terminou, basta trazer no próximo culto. Se precisar renovar por mais um período, fala com a gente por aqui!`
+      );
+    }
+
+    function abrirModalWhatsApp(emprestimoId, tomInicial = 'lembrete') {
+      const emp = state.emprestimos.find((e) => e.id === emprestimoId);
+      if (!emp) return;
+      const livro = obterLivroPorId(emp.livroId);
+
+      state.modalWaContexto = { emprestimo: emp, livro };
+      state.tomAtual = tomInicial;
+
+      document.getElementById('modal-wa-subtitulo').textContent =
+        `Membro: ${emp.membroNome} • Livro: ${livro ? `${livro.codigo} - ${livro.titulo}` : 'Livro'}`;
+      document.getElementById('wa-numero-editavel').value = formatarTelefoneBR(emp.whatsapp);
+
+      atualizarBotoesTom();
+      atualizarTextoELinkWhatsApp();
+
+      const modal = document.getElementById('modal-whatsapp');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function atualizarBotoesTom() {
+      const btnLembrete = document.getElementById('tom-lembrete');
+      const btnPendente = document.getElementById('tom-pendente');
+
+      const ativoClass = 'px-3 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer bg-black border-black text-white';
+      const inativoClass = 'px-3 py-2 rounded-xl border text-left text-xs font-semibold transition cursor-pointer bg-white border-neutral-300 text-neutral-800 hover:bg-[#f4f4f4]';
+
+      btnLembrete.className = state.tomAtual === 'lembrete' ? ativoClass : inativoClass;
+      btnPendente.className = state.tomAtual === 'pendente' ? ativoClass : inativoClass;
+    }
+
+    function atualizarTextoELinkWhatsApp() {
+      if (!state.modalWaContexto) return;
+      const { emprestimo, livro } = state.modalWaContexto;
+      const texto = montarMensagemWhatsApp(emprestimo, livro, state.tomAtual);
+      const textarea = document.getElementById('wa-mensagem-texto');
+      textarea.value = texto;
+      sincronizarLinkWhatsApp();
+    }
+
+    function sincronizarLinkWhatsApp() {
+      const numero = document.getElementById('wa-numero-editavel').value;
+      const mensagem = document.getElementById('wa-mensagem-texto').value;
+      const link = document.getElementById('link-abrir-wa');
+      link.href = normalizarLinkWhatsApp(numero, mensagem);
+    }
+
+    function fecharModalWhatsApp() {
+      const modal = document.getElementById('modal-whatsapp');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.modalWaContexto = null;
+    }
+
+    // Etiqueta e QR Code
+    function obterUrlBaseQrCode() {
+      const configurada = (state.config.qrBaseUrl || '').trim();
+      const urlAutoGithub = detectarUrlCheckoutNoMesmoDiretorio();
+      if (configurada && !(urlAutoGithub && configurada === DEFAULT_QR_BASE_URL)) {
+        return configurada.split('?')[0].split('#')[0];
+      }
+      if (urlAutoGithub) {
+        return urlAutoGithub;
+      }
+      return DEFAULT_QR_BASE_URL;
+    }
+
+    function gerarLinkRetiradaExclusivo(livro) {
+      const urlBase = obterUrlBaseQrCode();
+      const params = new URLSearchParams();
+      params.set('checkout', '1');
+      params.set('modo', 'retirada');
+      params.set('codigo', livro.codigo);
+      params.set('titulo', livro.titulo);
+      params.set('autor', livro.autor);
+      if (livro.categoria) params.set('categoria', livro.categoria);
+      const idPlanilha = extrairIdPlanilha(state.config.fonte);
+      if (idPlanilha) {
+        params.set('sheet', idPlanilha);
+        if (state.config.abaAcervo && state.config.abaAcervo !== 'Acervo') {
+          params.set('aba', state.config.abaAcervo);
+        }
+      } else if (/^https?:\/\/script\.google\.com\//i.test((state.config.fonte || '').trim())) {
+        params.set('webapp', state.config.fonte.trim());
+      }
+      return `${urlBase}?${params.toString()}`;
+    }
+
+    function abrirModalEtiqueta(livroId) {
+      const livro = obterLivroPorId(livroId);
+      if (!livro) return;
+      state.etiquetaLivroAtualId = livro.id;
+
+      document.getElementById('etiqueta-codigo').textContent = livro.codigo;
+      document.getElementById('etiqueta-titulo').textContent = livro.titulo;
+      document.getElementById('etiqueta-autor').textContent = livro.autor;
+      document.getElementById('etiqueta-categoria').textContent = livro.categoria ? `Categoria: ${livro.categoria}` : '';
+
+      const linkRetirada = gerarLinkRetiradaExclusivo(livro);
+      document.getElementById('etiqueta-link-retirada').value = linkRetirada;
+      const btnAbrirNovaAba = document.getElementById('btn-abrir-link-checkout-nova-aba');
+      if (btnAbrirNovaAba) {
+        btnAbrirNovaAba.href = linkRetirada;
+      }
+
+      const avisoLocal = document.getElementById('aviso-link-local');
+      if (avisoLocal) {
+        avisoLocal.classList.remove('hidden');
+      }
+
+      const qrContainer = document.getElementById('qrcode-container');
+      qrContainer.innerHTML = '';
+
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(qrContainer, {
+            text: linkRetirada,
+            width: 196,
+            height: 196,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.L
+          });
+        } catch (err) {
+          console.error('Erro ao gerar QR Code completo, usando link curto:', err);
+          const urlCurta = `${obterUrlBaseQrCode()}?checkout=1&modo=retirada&codigo=${encodeURIComponent(livro.codigo)}`;
+          document.getElementById('etiqueta-link-retirada').value = urlCurta;
+          if (btnAbrirNovaAba) btnAbrirNovaAba.href = urlCurta;
+          new QRCode(qrContainer, {
+            text: urlCurta,
+            width: 196,
+            height: 196,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.L
+          });
+        }
+      } else {
+        qrContainer.innerHTML = `<span class="text-xs font-mono text-neutral-700 p-4">${escaparHTML(livro.codigo)}</span>`;
+      }
+
+      const modal = document.getElementById('modal-etiqueta');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function fecharModalEtiqueta() {
+      const modal = document.getElementById('modal-etiqueta');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== BANCO DE DADOS EM NUVEM (TEMPO REAL) ====================
+    let cloudDb = null;
+    let cloudAppId = RELEVANS_APP_ID;
+    let cloudUser = null;
+
+    async function inicializarNuvemTempoReal() {
+      try {
+        const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+          ? JSON.parse(__firebase_config)
+          : RELEVANS_FIREBASE_CONFIG;
+        if (!firebaseConfig || !firebaseConfig.apiKey) {
+          atualizarIndicadorConexao();
+          return;
+        }
+        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+        const { getAuth, signInAnonymously, signInWithCustomToken } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+        const { getFirestore, collection, doc, setDoc, updateDoc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+        cloudAppId = typeof __app_id !== 'undefined' ? __app_id : RELEVANS_APP_ID;
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        cloudDb = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          cloudUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          cloudUser = cred.user;
+        }
+
+        if (!cloudUser) return;
+
+        window.__cloudOps = {
+          salvarLivro: (livro) => setDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'livros', livro.id), livro),
+          salvarMembro: (membro) => setDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'membros', membro.id), membro),
+          salvarEmprestimo: (emp) => setDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'emprestimos', emp.id), emp),
+          atualizarEmprestimo: (id, campos) => updateDoc(doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'emprestimos', id), campos)
+        };
+
+        // Escuta em tempo real: Acervo
+        onSnapshot(
+          collection(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'livros'),
+          (snap) => {
+            const lista = [];
+            snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
+            state.livros = lista;
+            salvarEstado();
+            renderizarTudo();
+          },
+          (err) => console.error('Erro listener livros:', err)
+        );
+
+        // Escuta em tempo real: Membros
+        onSnapshot(
+          collection(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'membros'),
+          (snap) => {
+            const lista = [];
+            snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
+            state.membros = lista;
+            salvarEstado();
+            renderizarTudo();
+          },
+          (err) => console.error('Erro listener membros:', err)
+        );
+
+        // Escuta em tempo real: Empréstimos
+        onSnapshot(
+          collection(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'emprestimos'),
+          (snap) => {
+            const lista = [];
+            snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
+            state.emprestimos = lista;
+            salvarEstado();
+            renderizarTudo();
+          },
+          (err) => console.error('Erro listener emprestimos:', err)
+        );
+
+        const dot = document.getElementById('header-sync-dot');
+        const label = document.getElementById('header-sync-label');
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        if (label) label.textContent = 'Firebase Nuvem Ativo';
+        atualizarStatusDetalhe('Banco de dados Firebase Firestore conectado: retiradas feitas pelo celular aparecem aqui automaticamente.');
+      } catch (err) {
+        console.warn('Nuvem não inicializada, operando em modo local:', err);
+        atualizarIndicadorConexao();
+      }
+    }
+
+    // Sugere próximo código sequencial BIB-XXX
+    function sugerirProximoCodigo() {
+      let maiorNumero = 0;
+      state.livros.forEach((l) => {
+        const match = String(l.codigo || '').match(/(\d+)$/);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maiorNumero) maiorNumero = num;
+        }
+      });
+      const proximo = String(maiorNumero + 1).padStart(3, '0');
+      document.getElementById('livro-codigo').value = `BIB-${proximo}`;
+    }
+
+    function renderizarTudo() {
+      renderizarEstatisticas();
+      renderizarEmprestimos();
+      atualizarFormularioEmprestimo();
+      renderizarAcervo();
+      renderizarMembros();
+      renderizarGradeEtiquetas();
+      atualizarIndicadorConexao();
+    }
+
+    function sincronizarCamposConfigUI() {
+      document.getElementById('sheets-fonte-input').value = state.config.fonte || '';
+      document.getElementById('sheets-modo-leitura').value = state.config.modoLeitura || 'auto';
+      document.getElementById('aba-nome-acervo').value = state.config.abaAcervo || 'Acervo';
+      document.getElementById('aba-nome-membros').value = state.config.abaMembros || 'Membros';
+      document.getElementById('aba-nome-emprestimos').value = state.config.abaEmprestimos || 'Emprestimos';
+      document.getElementById('auto-sync-intervalo').value = String(state.config.autoSyncSegundos || 0);
+      const qrBaseInput = document.getElementById('qr-url-base-input');
+      if (qrBaseInput) {
+        qrBaseInput.value = state.config.qrBaseUrl || DEFAULT_QR_BASE_URL;
+      }
+    }
+
+    function obterParametrosRota() {
+      const combinado = new URLSearchParams();
+      const searchParams = new URLSearchParams(window.location.search);
+      searchParams.forEach((v, k) => combinado.set(k, v));
+
+      const hashBruto = window.location.hash.replace(/^#/, '');
+      if (hashBruto) {
+        const parteQueryHash = hashBruto.includes('?') ? hashBruto.split('?')[1] : hashBruto;
+        if (parteQueryHash.includes('=')) {
+          const hashParams = new URLSearchParams(parteQueryHash);
+          hashParams.forEach((v, k) => {
+            if (!combinado.has(k)) combinado.set(k, v);
+          });
+        }
+      }
+      return combinado;
+    }
+
+    function detectarAberturaViaCheckout(paramsUrl) {
+      const modo = (paramsUrl.get('modo') || '').toLowerCase();
+      const checkout = (paramsUrl.get('checkout') || '').toLowerCase();
+      const codigo = (paramsUrl.get('codigo') || '').trim();
+      const titulo = (paramsUrl.get('titulo') || '').trim();
+      return (
+        modo === 'retirada' ||
+        modo === 'checkout' ||
+        checkout === '1' ||
+        checkout === 'true' ||
+        Boolean(codigo) ||
+        Boolean(titulo)
+      );
+    }
+
+    function alternarPainelSheets(forcarAberto) {
+      const painel = document.getElementById('sec-integracao-sheets');
+      const btn = document.getElementById('btn-toggle-sheets-panel');
+      if (!painel || !btn) return;
+      const deveAbrir = typeof forcarAberto === 'boolean' ? forcarAberto : painel.classList.contains('hidden');
+      painel.classList.toggle('hidden', !deveAbrir);
+      btn.setAttribute('aria-expanded', String(deveAbrir));
+      btn.textContent = deveAbrir ? 'Ocultar Planilha' : 'Configurar Planilha';
+    }
+
+    function preencherCardLivroCheckout(livro) {
+      state.checkoutLivroAtual = livro;
+      const card = document.getElementById('checkout-livro-card');
+      const seletorFallback = document.getElementById('checkout-seletor-fallback');
+      if (!livro) {
+        card.classList.add('hidden');
+        seletorFallback.classList.remove('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      document.getElementById('checkout-livro-codigo').textContent = livro.codigo;
+      document.getElementById('checkout-livro-titulo').textContent = livro.titulo;
+      document.getElementById('checkout-livro-autor').textContent = `Autor(a): ${livro.autor}`;
+      document.getElementById('checkout-livro-categoria').textContent = livro.categoria ? `Categoria: ${livro.categoria}` : '';
+
+      const jaEmprestado = livroEstaEmprestado(livro.id);
+      const badgeStatus = document.getElementById('checkout-livro-status');
+      const btnConfirmar = document.getElementById('btn-confirmar-checkout');
+      if (jaEmprestado) {
+        badgeStatus.textContent = 'Indisponível (já emprestado)';
+        badgeStatus.className = 'px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-semibold';
+        btnConfirmar.disabled = true;
+        btnConfirmar.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        badgeStatus.textContent = 'Disponível para retirada';
+        badgeStatus.className = 'px-2.5 py-0.5 rounded-full bg-white border border-neutral-300 text-black text-xs font-semibold';
+        btnConfirmar.disabled = false;
+        btnConfirmar.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function popularFallbackCheckoutSemParametros() {
+      const seletorFallback = document.getElementById('checkout-seletor-fallback');
+      const selectWrapper = document.getElementById('checkout-select-wrapper');
+      const selectEl = document.getElementById('checkout-select-livro');
+      seletorFallback.classList.remove('hidden');
+
+      const disponiveis = state.livros.filter((l) => !livroEstaEmprestado(l.id));
+      if (disponiveis.length > 0) {
+        selectWrapper.classList.remove('hidden');
+        selectEl.innerHTML = `<option value="">Escolha o livro da prateleira...</option>` +
+          disponiveis
+            .map((l) => `<option value="${l.id}">${escaparHTML(l.codigo)} — ${escaparHTML(l.titulo)}</option>`)
+            .join('');
+      } else {
+        selectWrapper.classList.add('hidden');
+      }
+    }
+
+    // Ativa a tela isolada estilo Checkout de E-commerce (sem qualquer acesso ao painel geral)
+    function ativarModoCheckoutRestrito(paramsUrl, opcoes = {}) {
+      state.modoRetiradaRestrito = true;
+      state.modoTesteCheckout = Boolean(opcoes.modoTeste);
+
+      const codigoParam = (paramsUrl.get('codigo') || '').trim().toUpperCase();
+      const tituloParam = (paramsUrl.get('titulo') || '').trim();
+      const autorParam = (paramsUrl.get('autor') || '').trim();
+      const categoriaParam = (paramsUrl.get('categoria') || '').trim();
+      state.codigoUrlInicial = codigoParam;
+
+      // Oculta completamente toda área administrativa, abas, contadores e listas de membros
+      [
+        'header-subtitulo-texto',
+        'header-acoes-admin',
+        'sec-integracao-sheets',
+        'sec-contadores',
+        'nav-abas-principais'
+      ].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.add('hidden'));
+
+      // Exibe apenas o selo no cabeçalho e a seção isolada de Checkout
+      document.getElementById('header-badge-checkout').classList.remove('hidden');
+      const barraTeste = document.getElementById('header-teste-checkout-bar');
+      if (barraTeste) {
+        barraTeste.classList.toggle('hidden', !state.modoTesteCheckout);
+      }
+
+      const secCheckout = document.getElementById('sec-checkout-qrcode');
+      secCheckout.classList.remove('hidden');
+      document.getElementById('checkout-etapa-formulario').classList.remove('hidden');
+      document.getElementById('checkout-etapa-concluida').classList.add('hidden');
+
+      // Configura datas padrão (hoje e 2º domingo)
+      const hoje = hojeISO();
+      document.getElementById('checkout-data-retirada').value = hoje;
+      document.getElementById('checkout-data-devolucao').value = proximoDomingoAposISO(adicionarDiasISO(hoje, 14), true);
+
+      // Reconstrói ou localiza o livro correspondente aos parâmetros do QR Code
+      if (codigoParam || tituloParam) {
+        let livro = codigoParam
+          ? state.livros.find((l) => l.codigo.toUpperCase() === codigoParam)
+          : null;
+
+        if (!livro) {
+          livro = {
+            id: `qr-liv-${codigoParam || Date.now()}`,
+            codigo: codigoParam || 'BIB-QR',
+            titulo: tituloParam || `Exemplar ${codigoParam}`,
+            autor: autorParam || 'Acervo RELEVANS Library',
+            categoria: categoriaParam || 'Geral'
+          };
+          state.livros.unshift(livro);
+          salvarEstado();
+        } else {
+          if (tituloParam) livro.titulo = tituloParam;
+          if (autorParam) livro.autor = autorParam;
+          if (categoriaParam) livro.categoria = categoriaParam;
+          salvarEstado();
+        }
+
+        document.getElementById('checkout-seletor-fallback').classList.add('hidden');
+        preencherCardLivroCheckout(livro);
+      } else {
+        preencherCardLivroCheckout(null);
+        popularFallbackCheckoutSemParametros();
+      }
+
+      setTimeout(() => {
+        document.getElementById('checkout-nome')?.focus();
+      }, 100);
+    }
+
+    function sairModoTesteCheckout() {
+      state.modoRetiradaRestrito = false;
+      state.modoTesteCheckout = false;
+      state.checkoutLivroAtual = null;
+
+      document.getElementById('sec-checkout-qrcode').classList.add('hidden');
+      document.getElementById('header-badge-checkout').classList.add('hidden');
+      document.getElementById('header-teste-checkout-bar').classList.add('hidden');
+
+      document.getElementById('header-subtitulo-texto').classList.remove('hidden');
+      document.getElementById('header-acoes-admin').classList.remove('hidden');
+      document.getElementById('sec-contadores').classList.remove('hidden');
+      document.getElementById('nav-abas-principais').classList.remove('hidden');
+
+      renderizarTudo();
+      ativarAba('etiquetas');
+    }
+
+    function abrirTesteCheckoutLivro(livroId) {
+      const livro = obterLivroPorId(livroId);
+      if (!livro) return;
+      fecharModalEtiqueta();
+      const params = new URLSearchParams();
+      params.set('modo', 'retirada');
+      params.set('codigo', livro.codigo);
+      params.set('titulo', livro.titulo);
+      params.set('autor', livro.autor);
+      if (livro.categoria) params.set('categoria', livro.categoria);
+      ativarModoCheckoutRestrito(params, { modoTeste: true });
+    }
+
+    async function enviarRegistroParaWebAppSeConfigurado(payload) {
+      const fonte = (state.config.fonte || '').trim();
+      if (!fonte) return;
+      const idPlanilha = extrairIdPlanilha(fonte);
+      const ehWebApp =
+        state.config.modoLeitura === 'webapp' ||
+        (/^https?:\/\//i.test(fonte) && !idPlanilha && !fonte.includes('export?format=csv'));
+      if (!ehWebApp) return;
+
+      try {
+        await fetch(fonte, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn('Aviso ao enviar POST para Web App:', err);
+      }
+    }
+
+    // Inicialização e eventos
+    document.addEventListener('DOMContentLoaded', () => {
+      carregarEstado();
+      sincronizarCamposConfigUI();
+      const paramsUrl = obterParametrosRota();
+      const ehModoRetirada = detectarAberturaViaCheckout(paramsUrl);
+
+      // Datas iniciais no formulário de empréstimo
+      const hoje = hojeISO();
+      document.getElementById('emprestimo-data-retirada').value = hoje;
+      document.getElementById('emprestimo-data-devolucao').value = proximoDomingoAposISO(adicionarDiasISO(hoje, 14), true);
+
+      // Abrir / recolher painel de configuração da planilha
+      document.getElementById('btn-toggle-sheets-panel').addEventListener('click', () => alternarPainelSheets());
+      document.getElementById('btn-fechar-sheets-panel').addEventListener('click', () => alternarPainelSheets(false));
+
+      // Eventos de integração com Google Sheets
+      document.getElementById('btn-toggle-guia').addEventListener('click', () => {
+        document.getElementById('guia-3-passos').classList.toggle('hidden');
+      });
+
+      document.getElementById('btn-baixar-csv-acervo').addEventListener('click', () => baixarModeloCSV('acervo'));
+      document.getElementById('btn-baixar-csv-membros').addEventListener('click', () => baixarModeloCSV('membros'));
+      document.getElementById('btn-baixar-csv-emprestimos').addEventListener('click', () => baixarModeloCSV('emprestimos'));
+
+      const acaoConectarESincronizar = async () => {
+        state.config.fonte = document.getElementById('sheets-fonte-input').value.trim();
+        state.config.modoLeitura = document.getElementById('sheets-modo-leitura').value;
+        state.config.abaAcervo = document.getElementById('aba-nome-acervo').value.trim() || 'Acervo';
+        state.config.abaMembros = document.getElementById('aba-nome-membros').value.trim() || 'Membros';
+        state.config.abaEmprestimos = document.getElementById('aba-nome-emprestimos').value.trim() || 'Emprestimos';
+        state.config.autoSyncSegundos = Number(document.getElementById('auto-sync-intervalo').value || 0);
+        salvarConfig();
+        configurarAutoSync();
+        await sincronizarComGoogleSheets(false);
+      };
+
+      document.getElementById('btn-salvar-conectar').addEventListener('click', acaoConectarESincronizar);
+      document.getElementById('btn-sync-header').addEventListener('click', async () => {
+        if (!state.config.fonte.trim()) {
+          alternarPainelSheets(true);
+          document.getElementById('sheets-fonte-input').focus();
+          mostrarToast('Informe a URL ou ID da planilha Google Sheets para sincronizar.', 'aviso');
+          return;
+        }
+        await sincronizarComGoogleSheets(false);
+      });
+
+      // Configuração de URL Base dos QR Codes
+      document.getElementById('btn-salvar-url-base').addEventListener('click', () => {
+        const novaUrl = document.getElementById('qr-url-base-input').value.trim();
+        state.config.qrBaseUrl = novaUrl || DEFAULT_QR_BASE_URL;
+        document.getElementById('qr-url-base-input').value = state.config.qrBaseUrl;
+        salvarConfig();
+        mostrarToast('URL Base dos QR Codes salva com sucesso!');
+      });
+
+      document.getElementById('btn-restaurar-url-sites').addEventListener('click', () => {
+        const urlDetectada = detectarUrlCheckoutNoMesmoDiretorio() || DEFAULT_QR_BASE_URL;
+        state.config.qrBaseUrl = urlDetectada;
+        document.getElementById('qr-url-base-input').value = urlDetectada;
+        salvarConfig();
+        mostrarToast('URL Base atualizada automaticamente para o endereço atual.');
+      });
+
+      // Controles do Modo Checkout Isolado (QR Code)
+      document.getElementById('btn-sair-teste-checkout').addEventListener('click', sairModoTesteCheckout);
+      document.getElementById('btn-testar-checkout-modal').addEventListener('click', () => {
+        if (state.etiquetaLivroAtualId) {
+          abrirTesteCheckoutLivro(state.etiquetaLivroAtualId);
+        }
+      });
+
+      document.getElementById('checkout-atalho-domingo14').addEventListener('click', () => {
+        const ret = document.getElementById('checkout-data-retirada').value || hojeISO();
+        document.getElementById('checkout-data-devolucao').value = proximoDomingoAposISO(adicionarDiasISO(ret, 14), true);
+      });
+
+      document.getElementById('checkout-atalho-proximo-dom').addEventListener('click', () => {
+        const ret = document.getElementById('checkout-data-retirada').value || hojeISO();
+        document.getElementById('checkout-data-devolucao').value = proximoDomingoAposISO(ret, false);
+      });
+
+      document.getElementById('checkout-select-livro').addEventListener('change', (e) => {
+        const livroSelecionado = obterLivroPorId(e.target.value);
+        if (livroSelecionado) {
+          document.getElementById('checkout-manual-codigo').value = livroSelecionado.codigo;
+          document.getElementById('checkout-manual-titulo').value = livroSelecionado.titulo;
+          preencherCardLivroCheckout(livroSelecionado);
+        } else {
+          preencherCardLivroCheckout(null);
+        }
+      });
+
+      document.getElementById('form-checkout-qr').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const membroNome = document.getElementById('checkout-nome').value.trim();
+        const whatsapp = apenasDigitos(document.getElementById('checkout-whatsapp').value);
+        const ministerio = document.getElementById('checkout-ministerio').value.trim();
+        const dataRetirada = document.getElementById('checkout-data-retirada').value || hojeISO();
+        const dataDevolucaoPrevista = document.getElementById('checkout-data-devolucao').value;
+
+        if (!membroNome) {
+          mostrarToast('Por favor, informe seu nome completo.', 'erro');
+          return;
+        }
+        if (whatsapp.length < 10) {
+          mostrarToast('Informe um WhatsApp válido com DDD.', 'erro');
+          return;
+        }
+        if (dataDevolucaoPrevista < dataRetirada) {
+          mostrarToast('A data de devolução não pode ser anterior à retirada.', 'aviso');
+          return;
+        }
+
+        let livroAlvo = state.checkoutLivroAtual;
+        if (!livroAlvo) {
+          const codManual = document.getElementById('checkout-manual-codigo').value.trim().toUpperCase();
+          const titManual = document.getElementById('checkout-manual-titulo').value.trim();
+          if (!codManual || !titManual) {
+            mostrarToast('Selecione um livro ou preencha o código e o título da etiqueta.', 'erro');
+            return;
+          }
+          livroAlvo = state.livros.find((l) => l.codigo.toUpperCase() === codManual);
+          if (!livroAlvo) {
+            livroAlvo = {
+              id: `qr-liv-${codManual}-${Date.now()}`,
+              codigo: codManual,
+              titulo: titManual,
+              autor: 'Acervo RELEVANS Library',
+              categoria: 'Geral'
+            };
+            state.livros.unshift(livroAlvo);
+          }
+        }
+
+        if (livroEstaEmprestado(livroAlvo.id)) {
+          mostrarToast('Este exemplar já está registrado como emprestado no momento.', 'erro');
+          return;
+        }
+
+        // Registra ou atualiza o membro localmente sem exibir lista para o usuário
+        let membroSalvo = null;
+        const membroExistenteIdx = state.membros.findIndex((m) => m.nome.toLowerCase() === membroNome.toLowerCase());
+        if (membroExistenteIdx >= 0) {
+          state.membros[membroExistenteIdx] = {
+            ...state.membros[membroExistenteIdx],
+            whatsapp,
+            ministerio: ministerio || state.membros[membroExistenteIdx].ministerio
+          };
+          membroSalvo = state.membros[membroExistenteIdx];
+        } else {
+          membroSalvo = {
+            id: 'mem-' + Date.now(),
+            nome: membroNome,
+            whatsapp,
+            ministerio
+          };
+          state.membros.unshift(membroSalvo);
+        }
+
+        const novoEmprestimo = {
+          id: 'emp-' + Date.now(),
+          livroId: livroAlvo.id,
+          membroNome,
+          whatsapp,
+          ministerio,
+          dataRetirada,
+          dataDevolucaoPrevista,
+          status: 'ativo',
+          dataDevolucaoReal: null
+        };
+
+        state.emprestimos.unshift(novoEmprestimo);
+        salvarEstado();
+
+        if (window.__cloudOps) {
+          await Promise.all([
+            window.__cloudOps.salvarLivro(livroAlvo),
+            window.__cloudOps.salvarMembro(membroSalvo),
+            window.__cloudOps.salvarEmprestimo(novoEmprestimo)
+          ]).catch((err) => console.error('Erro ao salvar checkout na nuvem:', err));
+        }
+
+        await enviarRegistroParaWebAppSeConfigurado({
+          acao: 'novo_emprestimo',
+          codigo_livro: livroAlvo.codigo,
+          titulo_livro: livroAlvo.titulo,
+          membro: membroNome,
+          whatsapp,
+          ministerio,
+          data_retirada: dataRetirada,
+          data_devolucao: dataDevolucaoPrevista,
+          status: 'Ativo'
+        });
+
+        // Preenche recibo final de confirmação
+        const primeiroNome = membroNome.split(/\s+/)[0];
+        document.getElementById('recibo-saudacao').textContent = `Retirada registrada em nome de ${membroNome}.`;
+        document.getElementById('recibo-livro-codigo').textContent = livroAlvo.codigo;
+        document.getElementById('recibo-livro-titulo').textContent = livroAlvo.titulo;
+        document.getElementById('recibo-livro-autor').textContent = livroAlvo.autor;
+        document.getElementById('recibo-data-retirada').textContent = formatarDataBR(dataRetirada);
+        document.getElementById('recibo-data-devolucao').textContent = formatarDataBR(dataDevolucaoPrevista);
+
+        const textoComprovante =
+          `Olá, ${primeiroNome}! Comprovante de retirada na *RELEVANS Library*:\n` +
+          `• Livro: *${livroAlvo.titulo}* (${livroAlvo.codigo})\n` +
+          `• Retirada: ${formatarDataBR(dataRetirada)}\n` +
+          `• Devolução prevista: *${formatarDataBR(dataDevolucaoPrevista)}*`;
+        document.getElementById('recibo-btn-whatsapp').href = normalizarLinkWhatsApp(whatsapp, textoComprovante);
+
+        document.getElementById('checkout-etapa-formulario').classList.add('hidden');
+        document.getElementById('checkout-etapa-concluida').classList.remove('hidden');
+        document.getElementById('toast-box').classList.add('hidden');
+      });
+
+      document.getElementById('btn-fechar-pagina-checkout').addEventListener('click', () => {
+        try {
+          window.close();
+        } catch (_e) {
+          // Alguns navegadores móveis bloqueiam window.close() em abas não abertas via script
+        }
+        document.getElementById('msg-instrucao-fechar').textContent =
+          'Se a aba não fechou automaticamente, basta fechá-la no navegador do seu celular.';
+      });
+
+      document.getElementById('auto-sync-intervalo').addEventListener('change', (e) => {
+        state.config.autoSyncSegundos = Number(e.target.value || 0);
+        salvarConfig();
+        configurarAutoSync();
+        mostrarToast(
+          state.config.autoSyncSegundos > 0
+            ? `Sincronização automática configurada para cada ${state.config.autoSyncSegundos}s.`
+            : 'Sincronização automática desativada.'
+        );
+      });
+
+      document.getElementById('btn-desconectar-sheets').addEventListener('click', () => {
+        state.config.conectado = false;
+        state.config.autoSyncSegundos = 0;
+        document.getElementById('auto-sync-intervalo').value = '0';
+        salvarConfig();
+        configurarAutoSync();
+        atualizarIndicadorConexao();
+        mostrarToast('Modo local ativo. Os dados continuam salvos neste navegador.', 'aviso');
+      });
+
+      // Abas
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => ativarAba(btn.dataset.tab));
+      });
+
+      // Toast
+      document.getElementById('btn-fechar-toast').addEventListener('click', () => {
+        document.getElementById('toast-box').classList.add('hidden');
+      });
+
+      // Filtros e buscas
+      document.getElementById('busca-emprestimos').addEventListener('input', renderizarEmprestimos);
+      document.getElementById('filtro-status-emprestimo').addEventListener('change', renderizarEmprestimos);
+      document.getElementById('busca-acervo').addEventListener('input', renderizarAcervo);
+      document.getElementById('filtro-status-acervo').addEventListener('change', renderizarAcervo);
+      document.getElementById('busca-membros').addEventListener('input', renderizarMembros);
+      document.getElementById('busca-etiquetas').addEventListener('input', renderizarGradeEtiquetas);
+      document.getElementById('emprestimo-livro').addEventListener('change', atualizarInfoLivroSelecionado);
+
+      // Autocompletar dados do membro ao selecionar ou digitar nome
+      document.getElementById('emprestimo-nome').addEventListener('input', (e) => {
+        const nomeDigitado = e.target.value.trim().toLowerCase();
+        if (!nomeDigitado) return;
+        const membroCadastrado = state.membros.find((m) => m.nome.toLowerCase() === nomeDigitado);
+        const encontrado = membroCadastrado || state.emprestimos.find((emp) => emp.membroNome.toLowerCase() === nomeDigitado);
+        if (encontrado) {
+          const waInput = document.getElementById('emprestimo-whatsapp');
+          const minInput = document.getElementById('emprestimo-ministerio');
+          if (!waInput.value && encontrado.whatsapp) waInput.value = formatarTelefoneBR(encontrado.whatsapp);
+          if (!minInput.value && encontrado.ministerio) minInput.value = encontrado.ministerio;
+        }
+      });
+
+      // Cadastro rápido de membro
+      document.getElementById('form-membro').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nome = document.getElementById('membro-nome').value.trim();
+        const whatsapp = apenasDigitos(document.getElementById('membro-whatsapp').value);
+        const ministerio = document.getElementById('membro-ministerio').value.trim();
+
+        if (!nome || whatsapp.length < 10) {
+          mostrarToast('Preencha o nome e um WhatsApp válido com DDD.', 'erro');
+          return;
+        }
+
+        let membroReg = null;
+        const existenteIdx = state.membros.findIndex((m) => m.nome.toLowerCase() === nome.toLowerCase());
+        if (existenteIdx >= 0) {
+          state.membros[existenteIdx] = { ...state.membros[existenteIdx], nome, whatsapp, ministerio };
+          membroReg = state.membros[existenteIdx];
+          mostrarToast(`Dados de ${nome} atualizados.`);
+        } else {
+          membroReg = {
+            id: 'mem-' + Date.now(),
+            nome,
+            whatsapp,
+            ministerio
+          };
+          state.membros.unshift(membroReg);
+          mostrarToast(`Membro "${nome}" cadastrado.`);
+        }
+
+        salvarEstado();
+        e.target.reset();
+        renderizarTudo();
+
+        if (window.__cloudOps && membroReg) {
+          await window.__cloudOps.salvarMembro(membroReg).catch((err) => console.error('Erro ao salvar membro na nuvem:', err));
+        }
+
+        await enviarRegistroParaWebAppSeConfigurado({
+          acao: 'novo_membro',
+          nome,
+          whatsapp,
+          ministerio
+        });
+      });
+
+      // Atalhos de prazo de devolução
+      document.getElementById('atalho-14-dias').addEventListener('click', () => {
+        const retirada = document.getElementById('emprestimo-data-retirada').value || hojeISO();
+        document.getElementById('emprestimo-data-devolucao').value = adicionarDiasISO(retirada, 14);
+      });
+
+      document.getElementById('atalho-domingo-14').addEventListener('click', () => {
+        const retirada = document.getElementById('emprestimo-data-retirada').value || hojeISO();
+        document.getElementById('emprestimo-data-devolucao').value = proximoDomingoAposISO(adicionarDiasISO(retirada, 14), true);
+      });
+
+      document.getElementById('atalho-proximo-domingo').addEventListener('click', () => {
+        const retirada = document.getElementById('emprestimo-data-retirada').value || hojeISO();
+        document.getElementById('emprestimo-data-devolucao').value = proximoDomingoAposISO(retirada, false);
+      });
+
+      // Envio do formulário de empréstimo
+      document.getElementById('form-emprestimo').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const livroId = document.getElementById('emprestimo-livro').value;
+        const membroNome = document.getElementById('emprestimo-nome').value.trim();
+        const whatsapp = apenasDigitos(document.getElementById('emprestimo-whatsapp').value);
+        const ministerio = document.getElementById('emprestimo-ministerio').value.trim();
+        const dataRetirada = document.getElementById('emprestimo-data-retirada').value;
+        const dataDevolucaoPrevista = document.getElementById('emprestimo-data-devolucao').value;
+
+        if (!livroId) {
+          mostrarToast('Selecione um livro disponível para registrar o empréstimo.', 'erro');
+          return;
+        }
+        if (livroEstaEmprestado(livroId)) {
+          mostrarToast('Este livro já consta como emprestado no momento.', 'erro');
+          return;
+        }
+        if (whatsapp.length < 10) {
+          mostrarToast('Informe um número de WhatsApp válido com DDD.', 'erro');
+          return;
+        }
+        if (dataDevolucaoPrevista < dataRetirada) {
+          mostrarToast('A data prevista de devolução não pode ser anterior à retirada.', 'aviso');
+          return;
+        }
+
+        const livro = obterLivroPorId(livroId);
+
+        // Também salva/atualiza o membro no cadastro local
+        let membroObj = null;
+        const membroExistenteIdx = state.membros.findIndex((m) => m.nome.toLowerCase() === membroNome.toLowerCase());
+        if (membroExistenteIdx >= 0) {
+          state.membros[membroExistenteIdx] = {
+            ...state.membros[membroExistenteIdx],
+            whatsapp,
+            ministerio: ministerio || state.membros[membroExistenteIdx].ministerio
+          };
+          membroObj = state.membros[membroExistenteIdx];
+        } else {
+          membroObj = {
+            id: 'mem-' + Date.now(),
+            nome: membroNome,
+            whatsapp,
+            ministerio
+          };
+          state.membros.unshift(membroObj);
+        }
+
+        const empObj = {
+          id: 'emp-' + Date.now(),
+          livroId,
+          membroNome,
+          whatsapp,
+          ministerio,
+          dataRetirada,
+          dataDevolucaoPrevista,
+          status: 'ativo',
+          dataDevolucaoReal: null
+        };
+
+        state.emprestimos.unshift(empObj);
+
+        salvarEstado();
+        e.target.reset();
+        const hojeAtual = hojeISO();
+        document.getElementById('emprestimo-data-retirada').value = hojeAtual;
+        document.getElementById('emprestimo-data-devolucao').value = proximoDomingoAposISO(adicionarDiasISO(hojeAtual, 14), true);
+
+        renderizarTudo();
+
+        if (window.__cloudOps) {
+          await Promise.all([
+            window.__cloudOps.salvarMembro(membroObj),
+            window.__cloudOps.salvarEmprestimo(empObj)
+          ]).catch((err) => console.error('Erro ao salvar empréstimo na nuvem:', err));
+        }
+
+        await enviarRegistroParaWebAppSeConfigurado({
+          acao: 'novo_emprestimo',
+          codigo_livro: livro ? livro.codigo : '',
+          titulo_livro: livro ? livro.titulo : '',
+          membro: membroNome,
+          whatsapp,
+          ministerio,
+          data_retirada: dataRetirada,
+          data_devolucao: dataDevolucaoPrevista,
+          status: 'Ativo'
+        });
+
+        if (state.modoRetiradaRestrito) {
+          mostrarToast(`Retirada registrada com sucesso! Boa leitura do livro "${livro ? livro.titulo : ''}", ${membroNome}.`);
+          if (state.codigoUrlInicial) {
+            const livroRef = state.livros.find((l) => l.codigo.toUpperCase() === state.codigoUrlInicial);
+            if (livroRef && !livroEstaEmprestado(livroRef.id)) {
+              document.getElementById('emprestimo-livro').value = livroRef.id;
+              atualizarInfoLivroSelecionado();
+            }
+          }
+        } else {
+          ativarAba('painel');
+          mostrarToast(`Empréstimo registrado: "${livro ? livro.titulo : 'Livro'}" com ${membroNome}.`);
+        }
+      });
+
+      // Envio do formulário de livro
+      document.getElementById('btn-gerar-codigo').addEventListener('click', sugerirProximoCodigo);
+      document.getElementById('form-livro').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const codigo = document.getElementById('livro-codigo').value.trim().toUpperCase();
+        const titulo = document.getElementById('livro-titulo').value.trim();
+        const autor = document.getElementById('livro-autor').value.trim();
+        const categoria = document.getElementById('livro-categoria').value.trim() || 'Geral';
+
+        if (!codigo || !titulo || !autor) return;
+
+        const novoLivroObj = {
+          id: 'liv-' + Date.now(),
+          codigo,
+          titulo,
+          autor,
+          categoria
+        };
+
+        state.livros.unshift(novoLivroObj);
+
+        salvarEstado();
+        e.target.reset();
+        renderizarTudo();
+        mostrarToast(`Livro "${titulo}" (${codigo}) adicionado ao acervo.`);
+
+        if (window.__cloudOps) {
+          await window.__cloudOps.salvarLivro(novoLivroObj).catch((err) => console.error('Erro ao salvar livro na nuvem:', err));
+        }
+
+        await enviarRegistroParaWebAppSeConfigurado({
+          acao: 'novo_livro',
+          codigo,
+          titulo,
+          autor,
+          categoria
+        });
+      });
+
+      // Modal WhatsApp
+      document.getElementById('fechar-modal-wa').addEventListener('click', fecharModalWhatsApp);
+      document.getElementById('modal-whatsapp').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-whatsapp') fecharModalWhatsApp();
+      });
+      document.getElementById('tom-lembrete').addEventListener('click', () => {
+        state.tomAtual = 'lembrete';
+        atualizarBotoesTom();
+        atualizarTextoELinkWhatsApp();
+      });
+      document.getElementById('tom-pendente').addEventListener('click', () => {
+        state.tomAtual = 'pendente';
+        atualizarBotoesTom();
+        atualizarTextoELinkWhatsApp();
+      });
+      document.getElementById('wa-numero-editavel').addEventListener('input', sincronizarLinkWhatsApp);
+      document.getElementById('wa-mensagem-texto').addEventListener('input', sincronizarLinkWhatsApp);
+
+      document.getElementById('btn-copiar-wa').addEventListener('click', () => {
+        const textarea = document.getElementById('wa-mensagem-texto');
+        textarea.select();
+        textarea.setSelectionRange(0, 99999);
+        try {
+          const copiado = document.execCommand('copy');
+          if (copiado) {
+            mostrarToast('Mensagem copiada para a área de transferência!');
+          } else {
+            mostrarToast('Não foi possível copiar automaticamente. Selecione o texto e copie.', 'aviso');
+          }
+        } catch (err) {
+          console.error('Erro ao copiar:', err);
+          mostrarToast('Não foi possível copiar automaticamente.', 'aviso');
+        }
+      });
+
+      // Modal Etiqueta
+      document.getElementById('fechar-modal-etiqueta').addEventListener('click', fecharModalEtiqueta);
+      document.getElementById('modal-etiqueta').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-etiqueta') fecharModalEtiqueta();
+      });
+      document.getElementById('btn-copiar-link-etiqueta').addEventListener('click', () => {
+        const inputLink = document.getElementById('etiqueta-link-retirada');
+        inputLink.select();
+        inputLink.setSelectionRange(0, 99999);
+        try {
+          if (document.execCommand('copy')) {
+            mostrarToast('Link de retirada copiado! Quem abrir verá apenas o formulário de empréstimo.');
+          }
+        } catch (err) {
+          console.error('Erro ao copiar link:', err);
+        }
+      });
+      document.getElementById('btn-imprimir-etiqueta').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Exportar JSON
+      document.getElementById('btn-exportar').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify({
+            exportadoEm: new Date().toISOString(),
+            livros: state.livros,
+            membros: state.membros,
+            emprestimos: state.emprestimos
+          }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `backup-biblioteca-igreja-${hojeISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          mostrarToast('Backup JSON exportado com sucesso.');
+        } catch (err) {
+          console.error('Erro ao exportar JSON:', err);
+          mostrarToast('Erro ao gerar o arquivo de backup.', 'erro');
+        }
+      });
+
+      // Importar JSON
+      document.getElementById('input-importar').addEventListener('change', (e) => {
+        const arquivo = e.target.files?.[0];
+        if (!arquivo) return;
+        const leitor = new FileReader();
+        leitor.onload = (evento) => {
+          try {
+            const dados = JSON.parse(String(evento.target?.result || ''));
+            if (!Array.isArray(dados.livros) || !Array.isArray(dados.emprestimos)) {
+              throw new Error('Formato inválido');
+            }
+            state.livros = dados.livros;
+            state.membros = Array.isArray(dados.membros) ? dados.membros : extrairMembrosDeEmprestimos(dados.emprestimos);
+            state.emprestimos = dados.emprestimos;
+            salvarEstado();
+            renderizarTudo();
+            mostrarToast('Backup importado com sucesso!');
+          } catch (err) {
+            console.error('Erro ao importar JSON:', err);
+            mostrarToast('Arquivo JSON inválido. Verifique o arquivo selecionado.', 'erro');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        leitor.readAsText(arquivo);
+      });
+
+      // Limpar dados locais e deixar a base zerada
+      document.getElementById('btn-resetar-exemplo').addEventListener('click', () => {
+        const vazio = criarDadosIniciaisVazios();
+        state.livros = vazio.livros;
+        state.membros = vazio.membros;
+        state.emprestimos = vazio.emprestimos;
+        salvarEstado();
+        renderizarTudo();
+        mostrarToast('Dados locais zerados. Pronto para cadastrar do zero.', 'aviso');
+      });
+
+      configurarAutoSync();
+      renderizarTudo();
+      inicializarNuvemTempoReal();
+      if (ehModoRetirada) {
+        ativarModoCheckoutRestrito(paramsUrl, { modoTeste: false });
+      }
+      if (state.config.fonte.trim()) {
+        sincronizarComGoogleSheets(true).then(() => {
+          if (ehModoRetirada) {
+            ativarModoCheckoutRestrito(paramsUrl, { modoTeste: false });
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RELEVANS Library — Retirada de Livro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            script: ['Caveat', 'cursive'],
+          },
+          colors: {
+            whatsapp: {
+              DEFAULT: '#74d44d',
+              hover: '#63c23d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .relevans-logo {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      background-color: #ffffff;
+      color: #111111;
+      line-height: 1;
+      user-select: none;
+    }
+    .relevans-wordmark {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -0.04em;
+      color: #111111;
+      line-height: 0.85;
+      font-size: 1.55rem;
+    }
+    .relevans-script {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      color: #111111;
+      line-height: 0.72;
+      margin-left: 0.88em;
+      margin-top: -0.34em;
+      transform: rotate(-6deg);
+      font-size: 1.65rem;
+    }
+  </style>
+</head>
+<body class="bg-[#f4f4f4] text-neutral-900 min-h-screen flex flex-col">
+  <!-- Cabeçalho Minimalista Exclusivo do Checkout -->
+  <header class="bg-white border-b border-neutral-200 sticky top-0 z-20">
+    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="relevans-logo px-1 py-0.5 bg-white" aria-label="RELEVANS Library">
+        <span class="relevans-wordmark">RELEVANS</span>
+        <span class="relevans-script">Library</span>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-black text-white text-xs font-semibold tracking-wide">
+        Retirada de Exemplar
+      </span>
+    </div>
+  </header>
+
+  <!-- Conteúdo Único: Checkout do Exemplar -->
+  <main class="max-w-xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
+    <!-- Alerta de Validação -->
+    <div id="alerta-checkout" class="hidden rounded-xl px-4 py-3 text-sm font-medium bg-black text-white border border-black" role="alert"></div>
+
+    <!-- Etapa 1: Formulário de Retirada -->
+    <section id="etapa-formulario" class="bg-white rounded-2xl border border-neutral-200 p-5 sm:p-7 shadow-2xs space-y-5">
+      <div class="border-b border-neutral-200 pb-4">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">Autoatendimento • Biblioteca</span>
+        <h1 class="text-xl sm:text-2xl font-bold text-black mt-0.5">Confirmar Retirada de Livro</h1>
+        <p class="text-xs sm:text-sm text-neutral-600 mt-1">
+          Confira os dados do exemplar abaixo e preencha suas informações para registrar o empréstimo.
+        </p>
+      </div>
+
+      <!-- Cartão do Livro Identificado pelo QR Code -->
+      <div id="card-livro-identificado" class="hidden rounded-2xl border-2 border-black bg-[#f4f4f4] p-4 sm:p-5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="livro-codigo" class="px-3 py-1 rounded-lg bg-black text-white text-xs font-extrabold tracking-wider">BIB-000</span>
+            <span id="livro-status" class="px-2.5 py-0.5 rounded-full bg-white border border-neutral-300 text-black text-xs font-semibold">Disponível para retirada</span>
+          </div>
+          <button id="btn-trocar-livro" type="button" class="text-xs font-semibold text-neutral-600 hover:text-black underline cursor-pointer">
+            Trocar livro
+          </button>
+        </div>
+        <h2 id="livro-titulo" class="text-lg sm:text-xl font-bold text-black leading-snug"></h2>
+        <p id="livro-autor" class="text-sm text-neutral-700"></p>
+        <p id="livro-categoria" class="text-xs font-medium text-neutral-500"></p>
+      </div>
+
+      <!-- Busca e Seleção do Livro no Acervo (Exibido sempre que abrir sem ?codigo=... na URL, como no Google Sites) -->
+      <div id="bloco-livro-manual" class="rounded-2xl border border-neutral-300 bg-[#f4f4f4] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-black">
+            1. Identifique o Livro que Você Está Pegando
+          </p>
+          <span id="status-sync-acervo" class="text-[11px] font-medium text-neutral-500"></span>
+        </div>
+
+        <div id="bloco-select-acervo" class="hidden space-y-2">
+          <div>
+            <label for="busca-livro-acervo" class="block text-xs font-semibold text-neutral-700 mb-1">Buscar por código, título ou autor</label>
+            <input id="busca-livro-acervo" type="search" placeholder="Ex: BIB-001 ou nome do livro..." class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-black focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+          <div>
+            <label for="select-livro-acervo" class="block text-xs font-semibold text-neutral-700 mb-1">Livros Disponíveis no Acervo *</label>
+            <select id="select-livro-acervo" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-black focus:outline-none focus:ring-2 focus:ring-black">
+              <option value="">Selecione o livro cadastrado...</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="bloco-campos-manuais-fallback" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          <div>
+            <label for="manual-codigo" class="block text-xs font-semibold text-neutral-700 mb-1">Código da Etiqueta *</label>
+            <input id="manual-codigo" type="text" placeholder="Ex: BIB-001" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="manual-titulo" class="block text-xs font-semibold text-neutral-700 mb-1">Título do Livro *</label>
+            <input id="manual-titulo" type="text" placeholder="Preenchido ao escolher ou digite aqui" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Dados de Quem Está Retirando -->
+      <form id="form-checkout" class="space-y-4">
+        <div>
+          <label for="membro-nome" class="block text-sm font-semibold text-neutral-800 mb-1.5">Seu Nome Completo *</label>
+          <input id="membro-nome" type="text" required autocomplete="name" placeholder="Digite seu nome completo" class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+
+        <div>
+          <label for="membro-whatsapp" class="block text-sm font-semibold text-neutral-800 mb-1.5">Seu WhatsApp com DDD *</label>
+          <input id="membro-whatsapp" type="tel" required autocomplete="tel" placeholder="(11) 98765-4321" class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+
+        <div>
+          <label for="membro-ministerio" class="block text-sm font-semibold text-neutral-800 mb-1.5">
+            Ministério / Célula / Grupo <span class="text-neutral-400 font-normal">(opcional)</span>
+          </label>
+          <input id="membro-ministerio" type="text" placeholder="Ex: Célula Esperança • Louvor • Casais" class="w-full px-3.5 py-3 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+          <div>
+            <label for="data-retirada" class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1">Data de Retirada</label>
+            <input id="data-retirada" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+          <div>
+            <label for="data-devolucao" class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-1">Devolução Prevista</label>
+            <input id="data-devolucao" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-neutral-500">Prazo sugerido:</span>
+          <button id="btn-prazo-2dom" type="button" class="px-3 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold transition cursor-pointer">
+            2º Domingo (Padrão)
+          </button>
+          <button id="btn-prazo-1dom" type="button" class="px-3 py-1.5 rounded-lg bg-[#f4f4f4] hover:bg-neutral-200 border border-neutral-300 text-black text-xs font-medium transition cursor-pointer">
+            Próximo domingo
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-neutral-200">
+          <button id="btn-confirmar" type="submit" class="w-full py-3.5 px-5 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm sm:text-base font-bold shadow-xs transition cursor-pointer">
+            Finalizar Retirada do Livro
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Etapa 2: Comprovante Final (Sem qualquer link para o painel geral) -->
+    <section id="etapa-recibo" class="hidden bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-2xs text-center space-y-5">
+      <div class="w-14 h-14 rounded-full bg-black text-white flex items-center justify-center mx-auto shadow-xs">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+
+      <div class="space-y-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-neutral-500">Retirada Confirmada</span>
+        <h2 class="text-2xl font-bold text-black">Boa leitura!</h2>
+        <p id="recibo-saudacao" class="text-sm text-neutral-600"></p>
+      </div>
+
+      <div class="rounded-2xl border border-neutral-200 bg-[#f4f4f4] p-4 sm:p-5 text-left space-y-2.5 text-sm">
+        <div class="flex items-center justify-between gap-2 border-b border-neutral-200 pb-2">
+          <span class="text-xs font-semibold uppercase text-neutral-500">Exemplar</span>
+          <span id="recibo-codigo" class="px-2.5 py-0.5 rounded-md bg-black text-white text-xs font-bold"></span>
+        </div>
+        <p id="recibo-titulo" class="font-bold text-black text-base"></p>
+        <p id="recibo-autor" class="text-xs text-neutral-600"></p>
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-neutral-200 text-xs">
+          <div>
+            <span class="block text-neutral-500">Retirado em</span>
+            <strong id="recibo-retirada" class="text-black text-sm"></strong>
+          </div>
+          <div>
+            <span class="block text-neutral-500">Devolver até</span>
+            <strong id="recibo-devolucao" class="text-black text-sm"></strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <a id="btn-comprovante-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="block w-full py-3 px-4 rounded-xl bg-[#74d44d] hover:bg-[#63c23d] text-neutral-950 text-sm font-bold shadow-2xs transition">
+          Salvar Comprovante no Meu WhatsApp
+        </a>
+        <button id="btn-fechar-aba" type="button" class="w-full py-2.5 px-4 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-800 text-xs font-semibold transition cursor-pointer">
+          Fechar Página
+        </button>
+        <p id="texto-fechar" class="text-xs text-neutral-500">
+          Tudo registrado com sucesso. Você já pode fechar esta aba do navegador.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * RELEVANS Library — Página Exclusiva de Checkout via QR Code
+     * Conectada ao Firebase Firestore (relevans-library) para sincronizar em tempo real
+     * com o painel administrativo no GitHub Pages.
+     */
+    const STORAGE_KEY = 'biblioteca_igreja_dados_v3';
+    const CONFIG_KEY = 'biblioteca_igreja_sheets_config_v1';
+
+    const RELEVANS_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBDzh58N0T3thFGfu9ft9sdX-hFxMn1YHw",
+      authDomain: "relevans-library.firebaseapp.com",
+      projectId: "relevans-library",
+      storageBucket: "relevans-library.firebasestorage.app",
+      messagingSenderId: "941282154004",
+      appId: "1:941282154004:web:6d104265b8247f6743f901",
+      measurementId: "G-34M8T8S433"
+    };
+    const RELEVANS_APP_ID = 'relevans-library';
+
+    // Cole aqui a URL do seu Google Apps Script Web App (terminada em /exec)
+    // apenas se desejar espelhar também em uma planilha:
+    const WEBAPP_URL_PLANILHA = '';
+
+    // Opcional para Google Sites: se criar uma subpágina fixa para um livro específico,
+    // preencha os dados abaixo. Deixe vazio ('') para ler automaticamente da URL do QR Code.
+    const LIVRO_FIXO_PAGINA = {
+      codigo: '',
+      titulo: '',
+      autor: '',
+      categoria: ''
+    };
+
+    function hojeISO() {
+      return formatarDataISO(new Date());
+    }
+
+    function formatarDataISO(dateObj) {
+      const ano = dateObj.getFullYear();
+      const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const dia = String(dateObj.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function parseDataLocal(isoStr) {
+      if (!isoStr) return new Date();
+      const [ano, mes, dia] = isoStr.split('-').map(Number);
+      return new Date(ano, mes - 1, dia, 12, 0, 0);
+    }
+
+    function adicionarDiasISO(isoBase, dias) {
+      const d = parseDataLocal(isoBase);
+      d.setDate(d.getDate() + dias);
+      return formatarDataISO(d);
+    }
+
+    function proximoDomingoAposISO(isoBase, incluirHojeSeDomingo = false) {
+      const d = parseDataLocal(isoBase);
+      const diaSemana = d.getDay();
+      let offset = (7 - diaSemana) % 7;
+      if (offset === 0 && !incluirHojeSeDomingo) offset = 7;
+      d.setDate(d.getDate() + offset);
+      return formatarDataISO(d);
+    }
+
+    function formatarDataBR(isoStr) {
+      if (!isoStr) return '-';
+      return parseDataLocal(isoStr).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function apenasDigitos(valor) {
+      return String(valor || '').replace(/\D/g, '');
+    }
+
+    function normalizarLinkWhatsApp(telefone, mensagem) {
+      let digitos = apenasDigitos(telefone);
+      if (digitos.length === 10 || digitos.length === 11) {
+        digitos = '55' + digitos;
+      }
+      return `https://wa.me/${digitos}?text=${encodeURIComponent(mensagem || '')}`;
+    }
+
+    function escaparHTML(texto) {
+      const div = document.createElement('div');
+      div.textContent = texto || '';
+      return div.innerHTML;
+    }
+
+    function obterParametrosRota() {
+      const combinado = new URLSearchParams();
+      new URLSearchParams(window.location.search).forEach((v, k) => combinado.set(k, v));
+      const hashBruto = window.location.hash.replace(/^#/, '');
+      if (hashBruto) {
+        const parteQueryHash = hashBruto.includes('?') ? hashBruto.split('?')[1] : hashBruto;
+        if (parteQueryHash.includes('=')) {
+          new URLSearchParams(parteQueryHash).forEach((v, k) => {
+            if (!combinado.has(k)) combinado.set(k, v);
+          });
+        }
+      }
+      return combinado;
+    }
+
+    function carregarDadosLocais() {
+      try {
+        const bruto = localStorage.getItem(STORAGE_KEY);
+        if (bruto) {
+          const parsed = JSON.parse(bruto);
+          return {
+            livros: Array.isArray(parsed.livros) ? parsed.livros : [],
+            membros: Array.isArray(parsed.membros) ? parsed.membros : [],
+            emprestimos: Array.isArray(parsed.emprestimos) ? parsed.emprestimos : []
+          };
+        }
+      } catch (e) {
+        console.error('Erro ao ler dados locais:', e);
+      }
+      return { livros: [], membros: [], emprestimos: [] };
+    }
+
+    function carregarConfigLocal() {
+      try {
+        const bruto = localStorage.getItem(CONFIG_KEY);
+        return bruto ? JSON.parse(bruto) : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function salvarDadosLocais(dados) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+      } catch (e) {
+        console.error('Erro ao salvar dados locais:', e);
+      }
+    }
+
+    function mostrarAlerta(mensagem) {
+      const box = document.getElementById('alerta-checkout');
+      box.textContent = mensagem;
+      box.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function livroEstaEmprestado(livroId, emprestimos) {
+      return (emprestimos || []).some((e) => e.livroId === livroId && e.status === 'ativo');
+    }
+
+    function preencherCartaoLivro(livro, indisponivel = false) {
+      const card = document.getElementById('card-livro-identificado');
+      const blocoManual = document.getElementById('bloco-livro-manual');
+      const btnConfirmar = document.getElementById('btn-confirmar');
+      if (!livro) {
+        card.classList.add('hidden');
+        blocoManual.classList.remove('hidden');
+        btnConfirmar.disabled = false;
+        btnConfirmar.classList.remove('opacity-50', 'cursor-not-allowed');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      blocoManual.classList.add('hidden');
+      document.getElementById('livro-codigo').textContent = livro.codigo;
+      document.getElementById('livro-titulo').textContent = livro.titulo;
+      document.getElementById('livro-autor').textContent = `Autor(a): ${livro.autor}`;
+      document.getElementById('livro-categoria').textContent = livro.categoria ? `Categoria: ${livro.categoria}` : '';
+
+      const badgeStatus = document.getElementById('livro-status');
+      if (indisponivel) {
+        badgeStatus.textContent = 'Indisponível (já emprestado)';
+        badgeStatus.className = 'px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-semibold';
+        btnConfirmar.disabled = true;
+        btnConfirmar.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        badgeStatus.textContent = 'Disponível para retirada';
+        badgeStatus.className = 'px-2.5 py-0.5 rounded-full bg-white border border-neutral-300 text-black text-xs font-semibold';
+        btnConfirmar.disabled = false;
+        btnConfirmar.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    async function buscarAcervoDoWebApp(urlWebApp) {
+      if (!urlWebApp) return null;
+      try {
+        const sep = urlWebApp.includes('?') ? '&' : '?';
+        const resp = await fetch(`${urlWebApp}${sep}aba=Acervo`);
+        if (!resp.ok) return null;
+        const json = await resp.json();
+        const lista = Array.isArray(json) ? json : (json.Acervo || json.acervo || []);
+        return lista
+          .map((item, idx) => {
+            const codigo = String(item.codigo || item.Codigo || '').trim().toUpperCase();
+            const titulo = String(item.titulo || item.Titulo || '').trim();
+            const autor = String(item.autor || item.Autor || 'Acervo RELEVANS Library').trim();
+            const categoria = String(item.categoria || item.Categoria || 'Geral').trim();
+            if (!codigo && !titulo) return null;
+            return {
+              id: codigo ? `sheet-liv-${codigo}` : `sheet-liv-${idx + 1}`,
+              codigo: codigo || `BIB-${String(idx + 1).padStart(3, '0')}`,
+              titulo: titulo || `Livro ${codigo}`,
+              autor,
+              categoria
+            };
+          })
+          .filter(Boolean);
+      } catch (err) {
+        console.warn('Não foi possível ler acervo do Web App:', err);
+        return null;
+      }
+    }
+
+    let cloudCheckoutOps = null;
+
+    async function inicializarFirebaseCheckout(dados, onAcervoAtualizado) {
+      try {
+        const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+          ? JSON.parse(__firebase_config)
+          : RELEVANS_FIREBASE_CONFIG;
+        if (!firebaseConfig || !firebaseConfig.apiKey) return;
+
+        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+        const { getAuth, signInAnonymously, signInWithCustomToken } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+        const { getFirestore, collection, doc, setDoc, getDocs } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : RELEVANS_APP_ID;
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        cloudCheckoutOps = {
+          salvarLivro: (livro) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'livros', livro.id), livro),
+          salvarMembro: (membro) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'membros', membro.id), membro),
+          salvarEmprestimo: (emp) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'emprestimos', emp.id), emp)
+        };
+
+        const [snapLivros, snapEmprestimos] = await Promise.all([
+          getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'livros')),
+          getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'emprestimos'))
+        ]);
+
+        const livrosNuvem = [];
+        snapLivros.forEach((d) => livrosNuvem.push({ id: d.id, ...d.data() }));
+
+        const emprestimosNuvem = [];
+        snapEmprestimos.forEach((d) => emprestimosNuvem.push({ id: d.id, ...d.data() }));
+
+        if (livrosNuvem.length > 0) dados.livros = livrosNuvem;
+        if (emprestimosNuvem.length > 0) dados.emprestimos = emprestimosNuvem;
+        salvarDadosLocais(dados);
+
+        if (typeof onAcervoAtualizado === 'function') {
+          onAcervoAtualizado();
+        }
+      } catch (err) {
+        console.warn('Aviso ao conectar Firebase no checkout:', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = obterParametrosRota();
+      const codigoParam = (params.get('codigo') || LIVRO_FIXO_PAGINA.codigo || '').trim().toUpperCase();
+      const tituloParam = (params.get('titulo') || LIVRO_FIXO_PAGINA.titulo || '').trim();
+      const autorParam = (params.get('autor') || LIVRO_FIXO_PAGINA.autor || '').trim();
+      const categoriaParam = (params.get('categoria') || LIVRO_FIXO_PAGINA.categoria || '').trim();
+      const webappParam = (params.get('webapp') || '').trim();
+
+      const configLocal = carregarConfigLocal();
+      const urlWebAppAtiva = webappParam || WEBAPP_URL_PLANILHA.trim() || (
+        /^https?:\/\/script\.google\.com\//i.test((configLocal.fonte || '').trim()) ? configLocal.fonte.trim() : ''
+      );
+
+      const dados = carregarDadosLocais();
+      let livroAtual = null;
+
+      await inicializarFirebaseCheckout(dados, () => {
+        const statusEl = document.getElementById('status-sync-acervo');
+        if (statusEl && dados.livros.length > 0) {
+          statusEl.textContent = `${dados.livros.length} livros sincronizados`;
+        }
+      });
+
+      // Datas padrão: retirada hoje e devolução no 2º domingo
+      const hoje = hojeISO();
+      document.getElementById('data-retirada').value = hoje;
+      document.getElementById('data-devolucao').value = proximoDomingoAposISO(adicionarDiasISO(hoje, 14), true);
+
+      document.getElementById('btn-prazo-2dom').addEventListener('click', () => {
+        const ret = document.getElementById('data-retirada').value || hojeISO();
+        document.getElementById('data-devolucao').value = proximoDomingoAposISO(adicionarDiasISO(ret, 14), true);
+      });
+
+      document.getElementById('btn-prazo-1dom').addEventListener('click', () => {
+        const ret = document.getElementById('data-retirada').value || hojeISO();
+        document.getElementById('data-devolucao').value = proximoDomingoAposISO(ret, false);
+      });
+
+      if (urlWebAppAtiva || sheetParam) {
+        const statusEl = document.getElementById('status-sync-acervo');
+        if (statusEl) statusEl.textContent = 'Buscando acervo na planilha...';
+        const livrosPlanilha = urlWebAppAtiva
+          ? await buscarAcervoDoWebApp(urlWebAppAtiva)
+          : await buscarAcervoPublicoPorIdPlanilha(sheetParam, abaParam);
+        if (livrosPlanilha && livrosPlanilha.length > 0) {
+          dados.livros = livrosPlanilha;
+          salvarDadosLocais(dados);
+          if (statusEl) statusEl.textContent = `${livrosPlanilha.length} livros sincronizados`;
+        } else if (statusEl) {
+          statusEl.textContent = '';
+        }
+      }
+
+      if (codigoParam || tituloParam) {
+        livroAtual = codigoParam
+          ? dados.livros.find((l) => l.codigo.toUpperCase() === codigoParam)
+          : null;
+
+        if (!livroAtual) {
+          livroAtual = {
+            id: `qr-liv-${codigoParam || Date.now()}`,
+            codigo: codigoParam || 'BIB-QR',
+            titulo: tituloParam || `Exemplar ${codigoParam}`,
+            autor: autorParam || 'Acervo RELEVANS Library',
+            categoria: categoriaParam || 'Geral'
+          };
+          dados.livros.unshift(livroAtual);
+          salvarDadosLocais(dados);
+        } else {
+          if (tituloParam) livroAtual.titulo = tituloParam;
+          if (autorParam) livroAtual.autor = autorParam;
+          if (categoriaParam) livroAtual.categoria = categoriaParam;
+          salvarDadosLocais(dados);
+        }
+
+        preencherCartaoLivro(livroAtual, livroEstaEmprestado(livroAtual.id, dados.emprestimos));
+      } else {
+        preencherCartaoLivro(null);
+        const disponiveis = dados.livros.filter((l) => !livroEstaEmprestado(l.id, dados.emprestimos));
+        const blocoSelect = document.getElementById('bloco-select-acervo');
+        const selectEl = document.getElementById('select-livro-acervo');
+
+        if (disponiveis.length > 0) {
+          blocoSelect.classList.remove('hidden');
+          selectEl.innerHTML = `<option value="">Selecione o livro cadastrado...</option>` +
+            disponiveis
+              .map((l) => `<option value="${l.id}">${escaparHTML(l.codigo)} — ${escaparHTML(l.titulo)} (${escaparHTML(l.autor)})</option>`)
+              .join('');
+
+          selectEl.addEventListener('change', (e) => {
+            const escolhido = dados.livros.find((l) => l.id === e.target.value) || null;
+            livroAtual = escolhido;
+            if (escolhido) {
+              document.getElementById('manual-codigo').value = escolhido.codigo;
+              document.getElementById('manual-titulo').value = escolhido.titulo;
+              preencherCartaoLivro(escolhido, false);
+            } else {
+              preencherCartaoLivro(null);
+            }
+          });
+        }
+      }
+
+      document.getElementById('form-checkout').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        document.getElementById('alerta-checkout').classList.add('hidden');
+
+        const membroNome = document.getElementById('membro-nome').value.trim();
+        const whatsapp = apenasDigitos(document.getElementById('membro-whatsapp').value);
+        const ministerio = document.getElementById('membro-ministerio').value.trim();
+        const dataRetirada = document.getElementById('data-retirada').value || hojeISO();
+        const dataDevolucaoPrevista = document.getElementById('data-devolucao').value;
+
+        if (!membroNome) {
+          mostrarAlerta('Por favor, informe seu nome completo.');
+          return;
+        }
+        if (whatsapp.length < 10) {
+          mostrarAlerta('Informe um WhatsApp válido com DDD.');
+          return;
+        }
+        if (dataDevolucaoPrevista < dataRetirada) {
+          mostrarAlerta('A data de devolução não pode ser anterior à retirada.');
+          return;
+        }
+
+        if (!livroAtual) {
+          const codManual = document.getElementById('manual-codigo').value.trim().toUpperCase();
+          const titManual = document.getElementById('manual-titulo').value.trim();
+          if (!codManual || !titManual) {
+            mostrarAlerta('Selecione um livro ou preencha o código e o título da etiqueta.');
+            return;
+          }
+          livroAtual = dados.livros.find((l) => l.codigo.toUpperCase() === codManual) || {
+            id: `qr-liv-${codManual}-${Date.now()}`,
+            codigo: codManual,
+            titulo: titManual,
+            autor: 'Acervo RELEVANS Library',
+            categoria: 'Geral'
+          };
+          if (!dados.livros.some((l) => l.id === livroAtual.id)) {
+            dados.livros.unshift(livroAtual);
+          }
+        }
+
+        if (livroEstaEmprestado(livroAtual.id, dados.emprestimos)) {
+          mostrarAlerta('Este livro já consta como emprestado no momento.');
+          return;
+        }
+
+        const btnConfirmar = document.getElementById('btn-confirmar');
+        btnConfirmar.disabled = true;
+        btnConfirmar.textContent = 'Registrando...';
+
+        // Salva ou atualiza membro localmente
+        let membroSalvo = null;
+        const memIdx = dados.membros.findIndex((m) => m.nome.toLowerCase() === membroNome.toLowerCase());
+        if (memIdx >= 0) {
+          dados.membros[memIdx] = {
+            ...dados.membros[memIdx],
+            whatsapp,
+            ministerio: ministerio || dados.membros[memIdx].ministerio
+          };
+          membroSalvo = dados.membros[memIdx];
+        } else {
+          membroSalvo = {
+            id: 'mem-' + Date.now(),
+            nome: membroNome,
+            whatsapp,
+            ministerio
+          };
+          dados.membros.unshift(membroSalvo);
+        }
+
+        const novoEmprestimo = {
+          id: 'emp-' + Date.now(),
+          livroId: livroAtual.id,
+          membroNome,
+          whatsapp,
+          ministerio,
+          dataRetirada,
+          dataDevolucaoPrevista,
+          status: 'ativo',
+          dataDevolucaoReal: null
+        };
+
+        dados.emprestimos.unshift(novoEmprestimo);
+
+        salvarDadosLocais(dados);
+
+        // Grava diretamente no Firebase Firestore em tempo real
+        if (cloudCheckoutOps) {
+          try {
+            await Promise.all([
+              cloudCheckoutOps.salvarLivro(livroAtual),
+              cloudCheckoutOps.salvarMembro(membroSalvo),
+              cloudCheckoutOps.salvarEmprestimo(novoEmprestimo)
+            ]);
+          } catch (err) {
+            console.error('Erro ao gravar checkout no Firebase:', err);
+          }
+        }
+
+        // Envia para a planilha via Google Apps Script Web App (se configurado)
+        if (urlWebAppAtiva) {
+          try {
+            await fetch(urlWebAppAtiva, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                acao: 'novo_emprestimo',
+                codigo_livro: livroAtual.codigo,
+                titulo_livro: livroAtual.titulo,
+                membro: membroNome,
+                whatsapp,
+                ministerio,
+                data_retirada: dataRetirada,
+                data_devolucao: dataDevolucaoPrevista,
+                status: 'Ativo'
+              })
+            });
+          } catch (err) {
+            console.warn('Aviso ao enviar POST para Web App:', err);
+          }
+        }
+
+        // Preenche comprovante final
+        const primeiroNome = membroNome.split(/\s+/)[0];
+        document.getElementById('recibo-saudacao').textContent = `Retirada registrada em nome de ${membroNome}.`;
+        document.getElementById('recibo-codigo').textContent = livroAtual.codigo;
+        document.getElementById('recibo-titulo').textContent = livroAtual.titulo;
+        document.getElementById('recibo-autor').textContent = livroAtual.autor;
+        document.getElementById('recibo-retirada').textContent = formatarDataBR(dataRetirada);
+        document.getElementById('recibo-devolucao').textContent = formatarDataBR(dataDevolucaoPrevista);
+
+        const textoComprovante =
+          `Olá, ${primeiroNome}! Comprovante de retirada na *RELEVANS Library*:\n` +
+          `• Livro: *${livroAtual.titulo}* (${livroAtual.codigo})\n` +
+          `• Retirada: ${formatarDataBR(dataRetirada)}\n` +
+          `• Devolução prevista: *${formatarDataBR(dataDevolucaoPrevista)}*`;
+        document.getElementById('btn-comprovante-whatsapp').href = normalizarLinkWhatsApp(whatsapp, textoComprovante);
+
+        document.getElementById('etapa-formulario').classList.add('hidden');
+        document.getElementById('etapa-recibo').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-fechar-aba').addEventListener('click', () => {
+        try {
+          window.close();
+        } catch (_e) {}
+        document.getElementById('texto-fechar').textContent =
+          'Se a aba não fechou automaticamente, basta fechá-la no navegador do seu celular.';
+      });
+    });
+  </script>
+</body>
+</html>
