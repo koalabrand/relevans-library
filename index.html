@@ -825,6 +825,52 @@
     </div>
   </div>
 
+  <!-- MODAL: EDITAR LIVRO DO ACERVO -->
+  <div id="modal-editar-livro" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-2xs items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-editar-livro-titulo">
+    <div class="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="modal-editar-livro-titulo" class="text-lg font-bold text-black">Editar Livro do Acervo</h3>
+          <p class="text-xs text-neutral-500 mt-0.5">Altere código, título, autor ou categoria e salve na nuvem.</p>
+        </div>
+        <button id="fechar-modal-editar-livro" type="button" class="p-1.5 rounded-lg text-neutral-400 hover:text-black hover:bg-[#f4f4f4] cursor-pointer" aria-label="Fechar modal de edição">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-editar-livro" class="space-y-4">
+        <input id="edit-livro-id" type="hidden" />
+        <div>
+          <label for="edit-livro-codigo" class="block text-sm font-semibold text-neutral-800 mb-1">Código / Etiqueta *</label>
+          <input id="edit-livro-codigo" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+        <div>
+          <label for="edit-livro-titulo" class="block text-sm font-semibold text-neutral-800 mb-1">Título do Livro *</label>
+          <input id="edit-livro-titulo" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+        <div>
+          <label for="edit-livro-autor" class="block text-sm font-semibold text-neutral-800 mb-1">Autor(a) *</label>
+          <input id="edit-livro-autor" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+        <div>
+          <label for="edit-livro-categoria" class="block text-sm font-semibold text-neutral-800 mb-1">Categoria / Tema</label>
+          <input id="edit-livro-categoria" type="text" placeholder="Ex: Teologia, Vida Cristã, Família" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-black" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-neutral-200">
+          <button id="btn-cancelar-editar-livro" type="button" class="px-4 py-2 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-neutral-800 text-sm font-medium transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold shadow-2xs transition cursor-pointer">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     /**
      * RELEVANS Library — Aplicação Web em HTML/CSS/JS Puro com Google Sheets e Checkout QR
@@ -1891,6 +1937,9 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="abrirModalEditarLivro('${livro.id}')" class="px-3 py-1.5 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-xs font-semibold text-black transition cursor-pointer">
+                  Editar
+                </button>
                 <button type="button" onclick="abrirModalEtiqueta('${livro.id}')" class="px-3 py-1.5 rounded-xl border border-neutral-300 bg-white hover:bg-[#f4f4f4] text-xs font-semibold text-black transition cursor-pointer">
                   Etiqueta / QR
                 </button>
@@ -1905,6 +1954,29 @@
         })
         .join('');
     }
+    // Edição de livro do acervo
+    function abrirModalEditarLivro(livroId) {
+      const livro = obterLivroPorId(livroId);
+      if (!livro) return;
+
+      document.getElementById('edit-livro-id').value = livro.id;
+      document.getElementById('edit-livro-codigo').value = livro.codigo || '';
+      document.getElementById('edit-livro-titulo').value = livro.titulo || '';
+      document.getElementById('edit-livro-autor').value = livro.autor || '';
+      document.getElementById('edit-livro-categoria').value = livro.categoria || '';
+
+      const modal = document.getElementById('modal-editar-livro');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('edit-livro-titulo')?.focus(), 50);
+    }
+
+    function fecharModalEditarLivro() {
+      const modal = document.getElementById('modal-editar-livro');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     // Renderiza a aba de Membros
     function renderizarMembros() {
       const busca = (document.getElementById('busca-membros')?.value || '').trim().toLowerCase();
@@ -3127,6 +3199,54 @@
 
         await enviarRegistroParaWebAppSeConfigurado({
           acao: 'novo_livro',
+          codigo,
+          titulo,
+          autor,
+          categoria
+        });
+      });
+
+      // Modal Editar Livro
+      document.getElementById('fechar-modal-editar-livro').addEventListener('click', fecharModalEditarLivro);
+      document.getElementById('btn-cancelar-editar-livro').addEventListener('click', fecharModalEditarLivro);
+      document.getElementById('modal-editar-livro').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-editar-livro') fecharModalEditarLivro();
+      });
+
+      document.getElementById('form-editar-livro').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-livro-id').value;
+        const codigo = document.getElementById('edit-livro-codigo').value.trim().toUpperCase();
+        const titulo = document.getElementById('edit-livro-titulo').value.trim();
+        const autor = document.getElementById('edit-livro-autor').value.trim();
+        const categoria = document.getElementById('edit-livro-categoria').value.trim() || 'Geral';
+
+        if (!id || !codigo || !titulo || !autor) return;
+
+        const idx = state.livros.findIndex((l) => l.id === id);
+        if (idx === -1) return;
+
+        const livroAtualizado = {
+          ...state.livros[idx],
+          codigo,
+          titulo,
+          autor,
+          categoria
+        };
+        state.livros[idx] = livroAtualizado;
+
+        salvarEstado();
+        fecharModalEditarLivro();
+        renderizarTudo();
+        mostrarToast(`Livro "${titulo}" (${codigo}) atualizado com sucesso!`);
+
+        if (window.__cloudOps) {
+          await window.__cloudOps.salvarLivro(livroAtualizado).catch((err) => console.error('Erro ao atualizar livro na nuvem:', err));
+        }
+
+        await enviarRegistroParaWebAppSeConfigurado({
+          acao: 'editar_livro',
+          id,
           codigo,
           titulo,
           autor,
