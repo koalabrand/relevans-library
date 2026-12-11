@@ -1,4 +1,9 @@
-<title>RELEVANS Library — Empréstimos, Devoluções e WhatsApp</title>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RELEVANS Library — Empréstimos, Devoluções e WhatsApp</title>
   <link rel="icon" type="image/png" href="Favicon-RLVSLibrary.png" />
   <link rel="apple-touch-icon" href="Favicon-RLVSLibrary.png" />
   <link rel="alternate icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23ffffff'/%3E%3Cpath d='M28 12h31c13 0 21 7 21 18 0 8-5 14-12 16l13 18H67L55 47H41v17H28V12zm13 10v16h16c6 0 10-3 10-8s-4-8-10-8H41z' fill='%23111111'/%3E%3Cpath d='M23 73c0-5 4-9 9-9h45v27H34v-4h39V68H32c-3 0-5 2-5 5v18h-4V73z' fill='%23111111'/%3E%3Cpath d='M32 68h43v23H32V73c0-3 2-5 5-5z' fill='%23111111'/%3E%3Cpath d='M28 73h2v18h-2zM18 73h10v8H18l3-4-3-4z' fill='%23111111'/%3E%3C/svg%3E" />
@@ -2062,6 +2067,14 @@
       renderizarTudo();
       mostrarToast(`Devolução registrada: "${livro ? livro.titulo : 'Livro'}" devolvido por ${emp.membroNome}. Se foi engano, clique em "Desfazer devolução" no histórico abaixo.`);
 
+      if (window.__cloudOps) {
+        try {
+          await window.__cloudOps.salvarEmprestimo(emp);
+        } catch (err) {
+          console.error('Erro ao atualizar devolução no Firestore:', err);
+        }
+      }
+
       await enviarRegistroParaWebAppSeConfigurado({
         acao: 'devolucao',
         codigo_livro: livro ? livro.codigo : '',
@@ -2094,6 +2107,14 @@
       salvarEstado();
       renderizarTudo();
       mostrarToast(`Devolução cancelada: "${livro ? livro.titulo : 'Livro'}" voltou para empréstimos ativos com ${emp.membroNome}.`, 'aviso');
+
+      if (window.__cloudOps) {
+        try {
+          await window.__cloudOps.salvarEmprestimo(emp);
+        } catch (err) {
+          console.error('Erro ao desfazer devolução no Firestore:', err);
+        }
+      }
 
       await enviarRegistroParaWebAppSeConfigurado({
         acao: 'desfazer_devolucao',
@@ -3198,7 +3219,7 @@
         const arquivo = e.target.files?.[0];
         if (!arquivo) return;
         const leitor = new FileReader();
-        leitor.onload = (evento) => {
+        leitor.onload = async (evento) => {
           try {
             const dados = JSON.parse(String(evento.target?.result || ''));
             if (!Array.isArray(dados.livros) || !Array.isArray(dados.emprestimos)) {
@@ -3209,7 +3230,16 @@
             state.emprestimos = dados.emprestimos;
             salvarEstado();
             renderizarTudo();
-            mostrarToast('Backup importado com sucesso!');
+
+            if (window.__cloudOps) {
+              await Promise.all([
+                ...state.livros.map((l) => window.__cloudOps.salvarLivro(l)),
+                ...state.membros.map((m) => window.__cloudOps.salvarMembro(m)),
+                ...state.emprestimos.map((emp) => window.__cloudOps.salvarEmprestimo(emp))
+              ]);
+            }
+
+            mostrarToast('Backup importado e sincronizado com a nuvem com sucesso!');
           } catch (err) {
             console.error('Erro ao importar JSON:', err);
             mostrarToast('Arquivo JSON inválido. Verifique o arquivo selecionado.', 'erro');

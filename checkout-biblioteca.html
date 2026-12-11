@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RELEVANS Library — Retirada de Livro</title>
-  <link rel="icon" type="image/png" href="Favicon-RLVSLibrary.png" />
-  <link rel="apple-touch-icon" href="Favicon-RLVSLibrary.png" />
-  <link rel="alternate icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23ffffff'/%3E%3Cpath d='M28 12h31c13 0 21 7 21 18 0 8-5 14-12 16l13 18H67L55 47H41v17H28V12zm13 10v16h16c6 0 10-3 10-8s-4-8-10-8H41z' fill='%23111111'/%3E%3Cpath d='M23 73c0-5 4-9 9-9h45v27H34v-4h39V68H32c-3 0-5 2-5 5v18h-4V73z' fill='%23111111'/%3E%3Cpath d='M32 68h43v23H32V73c0-3 2-5 5-5z' fill='%23111111'/%3E%3Cpath d='M28 73h2v18h-2zM18 73h10v8H18l3-4-3-4z' fill='%23111111'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -92,50 +89,30 @@
       <!-- Cartão do Livro Identificado pelo QR Code -->
       <div id="card-livro-identificado" class="hidden rounded-2xl border-2 border-black bg-[#f4f4f4] p-4 sm:p-5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span id="livro-codigo" class="px-3 py-1 rounded-lg bg-black text-white text-xs font-extrabold tracking-wider">BIB-000</span>
-            <span id="livro-status" class="px-2.5 py-0.5 rounded-full bg-white border border-neutral-300 text-black text-xs font-semibold">Disponível para retirada</span>
-          </div>
-          <button id="btn-trocar-livro" type="button" class="text-xs font-semibold text-neutral-600 hover:text-black underline cursor-pointer">
-            Trocar livro
-          </button>
+          <span id="livro-codigo" class="px-3 py-1 rounded-lg bg-black text-white text-xs font-extrabold tracking-wider">BIB-000</span>
+          <span id="livro-status" class="px-2.5 py-0.5 rounded-full bg-white border border-neutral-300 text-black text-xs font-semibold">Disponível para retirada</span>
         </div>
         <h2 id="livro-titulo" class="text-lg sm:text-xl font-bold text-black leading-snug"></h2>
         <p id="livro-autor" class="text-sm text-neutral-700"></p>
         <p id="livro-categoria" class="text-xs font-medium text-neutral-500"></p>
       </div>
 
-      <!-- Busca e Seleção do Livro no Acervo (Exibido sempre que abrir sem ?codigo=... na URL, como no Google Sites) -->
-      <div id="bloco-livro-manual" class="rounded-2xl border border-neutral-300 bg-[#f4f4f4] p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Aviso e fallback caso a página seja aberta sem ler o QR Code da etiqueta -->
+      <div id="bloco-livro-manual" class="hidden rounded-2xl border border-neutral-300 bg-[#f4f4f4] p-4 space-y-3">
+        <div class="space-y-1">
           <p class="text-xs font-bold uppercase tracking-wider text-black">
-            1. Identifique o Livro que Você Está Pegando
+            Nenhum QR Code identificado
           </p>
-          <span id="status-sync-acervo" class="text-[11px] font-medium text-neutral-500"></span>
+          <p class="text-xs text-neutral-600">
+            Aponte a câmera do celular para o QR Code colado no livro ou digite o código da etiqueta abaixo para localizar o exemplar.
+          </p>
         </div>
 
-        <div id="bloco-select-acervo" class="hidden space-y-2">
-          <div>
-            <label for="busca-livro-acervo" class="block text-xs font-semibold text-neutral-700 mb-1">Buscar por código, título ou autor</label>
-            <input id="busca-livro-acervo" type="search" placeholder="Ex: BIB-001 ou nome do livro..." class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-black focus:outline-none focus:ring-2 focus:ring-black" />
-          </div>
-          <div>
-            <label for="select-livro-acervo" class="block text-xs font-semibold text-neutral-700 mb-1">Livros Disponíveis no Acervo *</label>
-            <select id="select-livro-acervo" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-black focus:outline-none focus:ring-2 focus:ring-black">
-              <option value="">Selecione o livro cadastrado...</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="bloco-campos-manuais-fallback" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-          <div>
-            <label for="manual-codigo" class="block text-xs font-semibold text-neutral-700 mb-1">Código da Etiqueta *</label>
-            <input id="manual-codigo" type="text" placeholder="Ex: BIB-001" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-black" />
-          </div>
-          <div class="sm:col-span-2">
-            <label for="manual-titulo" class="block text-xs font-semibold text-neutral-700 mb-1">Título do Livro *</label>
-            <input id="manual-titulo" type="text" placeholder="Preenchido ao escolher ou digite aqui" class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-black" />
-          </div>
+        <div class="flex gap-2">
+          <input id="manual-codigo" type="text" placeholder="Código da etiqueta (Ex: BIB-001)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm uppercase focus:outline-none focus:ring-2 focus:ring-black" />
+          <button id="btn-buscar-codigo-etiqueta" type="button" class="px-4 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+            Localizar
+          </button>
         </div>
       </div>
 
@@ -444,59 +421,6 @@
       }
     }
 
-    let cloudCheckoutOps = null;
-
-    async function inicializarFirebaseCheckout(dados, onAcervoAtualizado) {
-      try {
-        const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
-          ? JSON.parse(__firebase_config)
-          : RELEVANS_FIREBASE_CONFIG;
-        if (!firebaseConfig || !firebaseConfig.apiKey) return;
-
-        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
-        const { getAuth, signInAnonymously, signInWithCustomToken } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
-        const { getFirestore, collection, doc, setDoc, getDocs } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
-
-        const appId = typeof __app_id !== 'undefined' ? __app_id : RELEVANS_APP_ID;
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        cloudCheckoutOps = {
-          salvarLivro: (livro) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'livros', livro.id), livro),
-          salvarMembro: (membro) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'membros', membro.id), membro),
-          salvarEmprestimo: (emp) => setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'emprestimos', emp.id), emp)
-        };
-
-        const [snapLivros, snapEmprestimos] = await Promise.all([
-          getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'livros')),
-          getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'emprestimos'))
-        ]);
-
-        const livrosNuvem = [];
-        snapLivros.forEach((d) => livrosNuvem.push({ id: d.id, ...d.data() }));
-
-        const emprestimosNuvem = [];
-        snapEmprestimos.forEach((d) => emprestimosNuvem.push({ id: d.id, ...d.data() }));
-
-        if (livrosNuvem.length > 0) dados.livros = livrosNuvem;
-        if (emprestimosNuvem.length > 0) dados.emprestimos = emprestimosNuvem;
-        salvarDadosLocais(dados);
-
-        if (typeof onAcervoAtualizado === 'function') {
-          onAcervoAtualizado();
-        }
-      } catch (err) {
-        console.warn('Aviso ao conectar Firebase no checkout:', err);
-      }
-    }
-
     document.addEventListener('DOMContentLoaded', async () => {
       const params = obterParametrosRota();
       const codigoParam = (params.get('codigo') || LIVRO_FIXO_PAGINA.codigo || '').trim().toUpperCase();
@@ -513,6 +437,38 @@
       const dados = carregarDadosLocais();
       let livroAtual = null;
       let cloudOps = null;
+
+      // Atualiza o seletor de livros disponíveis no acervo (com suporte a busca por texto)
+      function atualizarSeletorAcervoDisponivel() {
+        const blocoSelect = document.getElementById('bloco-select-acervo');
+        const selectEl = document.getElementById('select-livro-acervo');
+        const buscaInput = document.getElementById('busca-livro-acervo');
+        if (!blocoSelect || !selectEl) return;
+
+        const termo = (buscaInput ? buscaInput.value : '').trim().toLowerCase();
+        const disponiveis = dados.livros
+          .filter((l) => !livroEstaEmprestado(l.id, dados.emprestimos))
+          .filter((l) => {
+            if (!termo) return true;
+            const texto = `${l.codigo || ''} ${l.titulo || ''} ${l.autor || ''} ${l.categoria || ''}`.toLowerCase();
+            return texto.includes(termo);
+          })
+          .sort((a, b) => String(a.codigo || '').localeCompare(String(b.codigo || '')));
+
+        if (dados.livros.length > 0) {
+          blocoSelect.classList.remove('hidden');
+          const labelOpcaoInicial = termo
+            ? `Selecione (${disponiveis.length} encontrado${disponiveis.length === 1 ? '' : 's'})...`
+            : `Selecione o livro cadastrado (${disponiveis.length} disponíve${disponiveis.length === 1 ? 'l' : 'is'})...`;
+
+          selectEl.innerHTML = `<option value="">${labelOpcaoInicial}</option>` +
+            disponiveis
+              .map((l) => `<option value="${l.id}">${escaparHTML(l.codigo)} — ${escaparHTML(l.titulo)} (${escaparHTML(l.autor)})</option>`)
+              .join('');
+        } else {
+          blocoSelect.classList.add('hidden');
+        }
+      }
 
       // Inicializa conexão em tempo real com o Firebase Firestore
       async function conectarFirebaseCheckout() {
@@ -568,6 +524,7 @@
             snap.forEach((d) => lista.push({ id: d.id, ...d.data() }));
             dados.emprestimos = lista;
             salvarDadosLocais(dados);
+            atualizarSeletorAcervoDisponivel();
             if (livroAtual) {
               preencherCartaoLivro(livroAtual, livroEstaEmprestado(livroAtual.id, dados.emprestimos));
             }
@@ -605,6 +562,8 @@
           categoria: categoriaParam || 'Geral'
         };
         preencherCartaoLivro(livroAtual, false);
+      } else {
+        atualizarSeletorAcervoDisponivel();
       }
 
       // Sincroniza com Firebase Firestore em paralelo
@@ -623,6 +582,8 @@
       if (statusEl) {
         statusEl.textContent = dados.livros.length > 0 ? `${dados.livros.length} livros no acervo` : '';
       }
+
+      atualizarSeletorAcervoDisponivel();
 
       if (codigoParam || tituloParam) {
         const livroExistenteNoBanco = codigoParam
@@ -650,30 +611,35 @@
 
         preencherCartaoLivro(livroAtual, livroEstaEmprestado(livroAtual.id, dados.emprestimos));
       } else {
+        // Sem parâmetros na URL: pede para ler o QR Code ou digitar o código da etiqueta
         preencherCartaoLivro(null);
-        const disponiveis = dados.livros.filter((l) => !livroEstaEmprestado(l.id, dados.emprestimos));
-        const blocoSelect = document.getElementById('bloco-select-acervo');
-        const selectEl = document.getElementById('select-livro-acervo');
+        const btnConfirmar = document.getElementById('btn-confirmar');
+        btnConfirmar.disabled = true;
+        btnConfirmar.classList.add('opacity-50', 'cursor-not-allowed');
 
-        if (disponiveis.length > 0) {
-          blocoSelect.classList.remove('hidden');
-          selectEl.innerHTML = `<option value="">Selecione o livro cadastrado...</option>` +
-            disponiveis
-              .map((l) => `<option value="${l.id}">${escaparHTML(l.codigo)} — ${escaparHTML(l.titulo)} (${escaparHTML(l.autor)})</option>`)
-              .join('');
+        const localizarPorCodigoEtiqueta = () => {
+          document.getElementById('alerta-checkout').classList.add('hidden');
+          const codDigitado = document.getElementById('manual-codigo').value.trim().toUpperCase();
+          if (!codDigitado) {
+            mostrarAlerta('Digite o código impresso na etiqueta do livro (ex: BIB-001).');
+            return;
+          }
+          const encontrado = dados.livros.find((l) => String(l.codigo || '').toUpperCase() === codDigitado);
+          if (!encontrado) {
+            mostrarAlerta(`Nenhum livro encontrado com o código "${codDigitado}". Verifique a etiqueta ou escaneie o QR Code do livro.`);
+            return;
+          }
+          livroAtual = encontrado;
+          preencherCartaoLivro(livroAtual, livroEstaEmprestado(livroAtual.id, dados.emprestimos));
+        };
 
-          selectEl.addEventListener('change', (e) => {
-            const escolhido = dados.livros.find((l) => l.id === e.target.value) || null;
-            livroAtual = escolhido;
-            if (escolhido) {
-              document.getElementById('manual-codigo').value = escolhido.codigo;
-              document.getElementById('manual-titulo').value = escolhido.titulo;
-              preencherCartaoLivro(escolhido, false);
-            } else {
-              preencherCartaoLivro(null);
-            }
-          });
-        }
+        document.getElementById('btn-buscar-codigo-etiqueta').addEventListener('click', localizarPorCodigoEtiqueta);
+        document.getElementById('manual-codigo').addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            localizarPorCodigoEtiqueta();
+          }
+        });
       }
 
       document.getElementById('form-checkout').addEventListener('submit', async (e) => {
@@ -686,6 +652,10 @@
         const dataRetirada = document.getElementById('data-retirada').value || hojeISO();
         const dataDevolucaoPrevista = document.getElementById('data-devolucao').value;
 
+        if (!livroAtual) {
+          mostrarAlerta('Escaneie o QR Code do livro ou informe o código da etiqueta antes de finalizar.');
+          return;
+        }
         if (!membroNome) {
           mostrarAlerta('Por favor, informe seu nome completo.');
           return;
@@ -697,25 +667,6 @@
         if (dataDevolucaoPrevista < dataRetirada) {
           mostrarAlerta('A data de devolução não pode ser anterior à retirada.');
           return;
-        }
-
-        if (!livroAtual) {
-          const codManual = document.getElementById('manual-codigo').value.trim().toUpperCase();
-          const titManual = document.getElementById('manual-titulo').value.trim();
-          if (!codManual || !titManual) {
-            mostrarAlerta('Selecione um livro ou preencha o código e o título da etiqueta.');
-            return;
-          }
-          livroAtual = dados.livros.find((l) => String(l.codigo || '').toUpperCase() === codManual) || {
-            id: `qr-liv-${codManual}-${Date.now()}`,
-            codigo: codManual,
-            titulo: titManual,
-            autor: 'Acervo RELEVANS Library',
-            categoria: 'Geral'
-          };
-          if (!dados.livros.some((l) => l.id === livroAtual.id)) {
-            dados.livros.unshift(livroAtual);
-          }
         }
 
         if (livroEstaEmprestado(livroAtual.id, dados.emprestimos)) {
